@@ -1,0 +1,37 @@
+# One-click setup on Render (https://render.com): New > Blueprint > pick this repo.
+# Creates the web app and a PostgreSQL database and connects them.
+services:
+  - type: web
+    name: dukaanpro
+    runtime: python
+    region: singapore          # closest Render region to India
+    plan: starter
+    buildCommand: ./build.sh
+    startCommand: gunicorn pharmacy.wsgi:application --workers 3 --timeout 60
+    healthCheckPath: /user-login/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: dukaanpro-db
+          property: connectionString
+      # Your own domain, if any (comma separated). The onrender.com address works without it.
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      # Admin login created on the first deploy.
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+
+databases:
+  - name: dukaanpro-db
+    region: singapore
+    plan: basic-256mb

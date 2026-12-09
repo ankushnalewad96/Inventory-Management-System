@@ -49,6 +49,20 @@ CSRF_TRUSTED_ORIGINS = [
     "https://*.trycloudflare.com",
 ]
 
+# Live server: your domain(s), comma separated, e.g.
+#     DJANGO_ALLOWED_HOSTS=dukaanpro.in,www.dukaanpro.in
+for _host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(","):
+    _host = _host.strip()
+    if _host:
+        ALLOWED_HOSTS.append(_host)
+        CSRF_TRUSTED_ORIGINS.append("https://" + _host.lstrip("."))
+
+# Render sets this to the service's own address (xyz.onrender.com).
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if _render_host:
+    ALLOWED_HOSTS.append(_render_host)
+    CSRF_TRUSTED_ORIGINS.append("https://" + _render_host)
+
 
 # Application definition
 
@@ -65,6 +79,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Serves the CSS/JS/icons on the live server (no separate web server needed).
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     # Page language: the user's choice (language menu), else the browser's.
     'django.middleware.locale.LocaleMiddleware',
@@ -108,6 +124,13 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+# Live server: a PostgreSQL database given as one address, e.g.
+#     DATABASE_URL=postgres://user:password@host:5432/dbname
+if os.environ.get("DATABASE_URL"):
+    import dj_database_url
+
+    DATABASES["default"] = dj_database_url.config(conn_max_age=600, conn_health_checks=True)
 
 
 # Password validation
@@ -161,6 +184,20 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# On the live server WhiteNoise serves compressed files with long cache times.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
+    },
+}
+# A missing file referenced from a page should not break the whole page.
+WHITENOISE_MANIFEST_STRICT = False
+
 AUTH_USER_MODEL = "pharma_app.CustomUser"
 
 # Name shown to users (page titles, sidebar, login page). Change it here only.
@@ -169,6 +206,17 @@ APP_DISPLAY_NAME = "DukaanPro"
 # Where @login_required sends logged-out users (and where logout lands).
 LOGIN_URL = "/user-login/"
 LOGIN_REDIRECT_URL = "/"
+
+
+# HTTPS-only cookies and redirects on the live server (DJANGO_DEBUG=0).
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SSL_REDIRECT", "1") == "1"
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
 
 
 

@@ -6080,3 +6080,31 @@ class PurchaseCashOnlyTests(BaseTestData):
 
         payment = purchase.payments.get()
         self.assertEqual((payment.amount, payment.payment_type, payment.reference), (Decimal("10.00"), "Cash", None))
+
+
+class InstallableAppTests(TestCase):
+    """Manifest, service worker and offline page work without signing in."""
+
+    def test_manifest(self):
+        import json
+
+        response = self.client.get(reverse("pwa_manifest"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/manifest+json")
+        data = json.loads(response.content)
+        self.assertEqual(data["display"], "standalone")
+        self.assertTrue(any(icon["sizes"] == "512x512" for icon in data["icons"]))
+        for icon in data["icons"]:
+            self.assertTrue(finders.find(icon["src"].replace("/static/", "", 1)), icon["src"])
+
+    def test_service_worker_served_from_root(self):
+        response = self.client.get("/sw.js")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/javascript")
+        self.assertContains(response, "addEventListener")
+
+    def test_offline_page(self):
+        self.assertEqual(self.client.get(reverse("pwa_offline")).status_code, 200)
+
+    def test_login_page_links_manifest(self):
+        self.assertContains(self.client.get(reverse("user_login")), reverse("pwa_manifest"))
