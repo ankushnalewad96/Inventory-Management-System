@@ -4,6 +4,7 @@ from . import (
     account_views,
     dashboard_views,
     pharmacy_views,
+    pwa_views,
     quotation_views,
     return_views,
     shop_service_views,
@@ -14,6 +15,11 @@ from . import (
 urlpatterns = [
    
     path('', dashboard_views.dashboard, name="dashboard"),
+
+    # Installable app (phone home screen / desktop app)
+    path('manifest.webmanifest', pwa_views.manifest, name='pwa_manifest'),
+    path('sw.js', pwa_views.service_worker, name='pwa_service_worker'),
+    path('offline/', pwa_views.offline, name='pwa_offline'),
     
     #User Authentication URLs
     path('user-login/', views._login, name="user_login"),

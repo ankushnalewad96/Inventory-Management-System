@@ -1,0 +1,22 @@
+{% load static %}{
+  "id": "/",
+  "name": "{{ app_name|escapejs }} - Billing & Stock",
+  "short_name": "{{ app_name|escapejs }}",
+  "description": "Billing, GST invoices and stock for small shops.",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1324",
+  "theme_color": "#0b1324",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {"src": "{% static 'pwa/icon-192.png' %}", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "{% static 'pwa/icon-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "{% static 'pwa/icon-maskable-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "New sale", "url": "{% url 'sale_create' %}", "icons": [{"src": "{% static 'pwa/icon-192.png' %}", "sizes": "192x192"}]},
+    {"name": "Products", "url": "{% url 'product_list' %}", "icons": [{"src": "{% static 'pwa/icon-192.png' %}", "sizes": "192x192"}]}
+  ]
+}

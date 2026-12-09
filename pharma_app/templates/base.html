@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "pwa/head.html" %}
     <title>{% block title %} {% endblock %}</title>
     {# Apply the saved theme before the page paints (no white flash in dark mode) #}
     <script>

@@ -55,14 +55,47 @@ python manage.py build_translations            # rebuild the .mo files
 python manage.py build_translations --update   # also pick up new texts from the code
 ```
 
-## Settings for a real server
+## Put it live (desktop and mobile app)
 
-Set these environment variables:
+DukaanPro is an installable web app (PWA). Once it is on a server with an
+https address, shops can use it in any browser **and** install it:
 
-- `DJANGO_SECRET_KEY`: a long random value
-- `DJANGO_DEBUG=0`
+- **Android (Chrome):** open the site, tap the menu, then **Install app** / **Add to Home screen**.
+- **iPhone / iPad (Safari):** tap **Share**, then **Add to Home Screen**.
+- **Windows / Mac (Chrome or Edge):** click the install icon at the right of the address bar.
 
-Also add your domain to `ALLOWED_HOSTS` in `pharmacy/settings.py`, then run `python manage.py collectstatic`.
+It then opens full screen with its own icon, like a normal app. Stock and bills
+always come fresh from the server; with no internet it shows a "No internet" page.
+
+### Deploy on Render (recommended)
+
+1. Sign in at https://render.com with GitHub.
+2. **New > Blueprint**, pick this repository. `render.yaml` creates the web app
+   and a PostgreSQL database in Singapore (closest region to India) and links them.
+3. When asked, fill in `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` and
+   `DJANGO_SUPERUSER_PASSWORD` (the admin login created on the first deploy).
+   Leave `DJANGO_ALLOWED_HOSTS` empty unless you have your own domain.
+4. Wait for the first deploy, then open the `https://<name>.onrender.com` address.
+
+Every push to the branch Render deploys from redeploys automatically. `build.sh` installs packages,
+builds translations, collects static files and runs migrations.
+
+Own domain: add it under **Settings > Custom Domains** in Render, then set
+`DJANGO_ALLOWED_HOSTS=yourdomain.in,www.yourdomain.in`.
+
+### Any other server
+
+Install `requirements.txt`, run `./build.sh`, start
+`gunicorn pharmacy.wsgi:application`, and set these environment variables:
+
+| Variable | Value |
+|---|---|
+| `DJANGO_SECRET_KEY` | a long random value |
+| `DJANGO_DEBUG` | `0` |
+| `DJANGO_ALLOWED_HOSTS` | your domain(s), comma separated |
+| `DATABASE_URL` | `postgres://user:password@host:5432/dbname` (without it, SQLite is used) |
+
+The site must be served over **https**, or phones will not offer to install it.
 
 ## Project layout
 
@@ -73,6 +106,7 @@ pharma_app/
     shop_services.py switching shop types on / off
     models.py        shops, products, batches, purchases, sales, returns, accounts
     *_views.py       pages
+    pwa_views.py     installable app: manifest, service worker, offline page
     templates/       HTML pages
     static/          CSS and JavaScript
     locale/          Hindi and Marathi translations
