@@ -77,7 +77,7 @@ always come fresh from the server; with no internet it shows a "No internet" pag
    Leave `DJANGO_ALLOWED_HOSTS` empty unless you have your own domain.
 4. Wait for the first deploy, then open the `https://<name>.onrender.com` address.
 
-Every push to `main` redeploys automatically. `build.sh` installs packages,
+Every push to the branch Render deploys from redeploys automatically. `build.sh` installs packages,
 builds translations, collects static files and runs migrations.
 
 Own domain: add it under **Settings > Custom Domains** in Render, then set
