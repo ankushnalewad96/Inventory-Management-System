@@ -5,9 +5,9 @@ services:
     name: dukaanpro
     runtime: python
     region: singapore          # closest Render region to India
-    plan: starter
+    plan: free                 # free test: sleeps after 15 min idle; change to starter for real use
     buildCommand: ./build.sh
-    startCommand: gunicorn pharmacy.wsgi:application --workers 3 --timeout 60
+    startCommand: gunicorn pharmacy.wsgi:application --workers 2 --timeout 120
     healthCheckPath: /user-login/
     envVars:
       - key: PYTHON_VERSION
@@ -34,4 +34,4 @@ services:
 databases:
   - name: dukaanpro-db
     region: singapore
-    plan: basic-256mb
+    plan: free                 # free test: deleted after 30 days; change to basic-256mb for real use
