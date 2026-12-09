@@ -1,0 +1,39 @@
+/*
+ * Phone and tablet fixes. Loaded after every page's own CSS (base.html, userlogin.html).
+ * `pointer: coarse` = a touch screen, so desktop layouts are not affected.
+ */
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    -webkit-tap-highlight-color: rgba(59, 130, 246, 0.15);
+}
+
+@media (pointer: coarse) {
+    /* iPhone zooms the whole page into any text box smaller than 16px.
+       16px stops that, so billing does not keep zooming in and out. */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+    select,
+    textarea,
+    .select2-search__field {
+        font-size: 16px !important;
+    }
+
+    /* No double-tap zoom delay on buttons and links. */
+    a, button, [role="button"], input, select, textarea, label, summary {
+        touch-action: manipulation;
+    }
+
+    /* Icon buttons big enough for a finger (about 40px). */
+    .action-btn,
+    .pay-modal-close,
+    .modal-close-po,
+    .sidebar-toggle,
+    .sidebar-close {
+        min-width: 40px;
+        min-height: 40px;
+    }
+}

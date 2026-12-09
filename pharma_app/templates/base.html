@@ -26,6 +26,8 @@
     {% block css %}
 
     {% endblock %}
+    {# Phone fixes last, so they win over each page's own styles #}
+    <link rel="stylesheet" href="{% static 'css/mobile.css' %}">
 </head>
 <body>
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>

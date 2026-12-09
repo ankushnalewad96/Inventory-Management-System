@@ -16,7 +16,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET
 
 # Change this when sw.js changes, so phones drop their old cache.
-SW_VERSION = "1"
+SW_VERSION = "2"
 
 
 @require_GET
