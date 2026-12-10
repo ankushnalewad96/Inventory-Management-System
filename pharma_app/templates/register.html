@@ -453,15 +453,93 @@
             if (!validateField('state', 'stateError', v => v.length > 0)) valid = false;
             if (!validateField('pincode', 'pincodeError', v => /^\d{6}$/.test(v))) valid = false;
 
+            e.preventDefault();
             if (!valid) {
-                e.preventDefault();
-                const firstError = document.querySelector('.form-control.error');
-                if (firstError) {
-                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    firstError.focus();
-                }
+                focusFirstError();
+                return;
             }
+            submitRetailerForm(this);
         });
+
+        function focusFirstError() {
+            const firstError = document.querySelector('.form-control.error');
+            if (firstError) {
+                firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                firstError.focus();
+            }
+        }
+
+        // Send the form in the background. If the server finds a problem
+        // (username taken, email used...), everything typed stays in place:
+        // only the wrong field is marked and the message is shown.
+        const SERVER_FIELD_ERRORS = {
+            username: 'usernameError', email: 'emailError', password: 'passwordError',
+            mobile: 'mobileError', pincode: 'pincodeError', shop_type: 'shopTypeError',
+        };
+
+        function showFormToast(message, type) {
+            let box = document.querySelector('.messages-container');
+            if (!box) {
+                box = document.createElement('div');
+                box.className = 'messages-container';
+                box.setAttribute('role', 'status');
+                box.setAttribute('aria-live', 'polite');
+                document.querySelector('.page-body').before(box);
+            }
+            const isError = type === 'error';
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-' + type + (isError ? ' danger' : '');
+            toast.innerHTML = '<div class="alert-icon"><i class="fas ' + (isError ? 'fa-circle-xmark' : 'fa-circle-check') + '"></i></div>'
+                + '<div class="alert-text"></div>'
+                + '<button type="button" class="alert-close" aria-label="' + gettext('Close') + '">&times;</button>';
+            toast.querySelector('.alert-text').textContent = message;
+            toast.querySelector('.alert-close').addEventListener('click', () => toast.remove());
+            box.appendChild(toast);
+            setTimeout(() => toast.remove(), isError ? 8000 : 4000);
+        }
+
+        async function submitRetailerForm(form) {
+            const button = document.getElementById('submitBtn');
+            const buttonHtml = button.innerHTML;
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + gettext('Saving...');
+
+            let data = null;
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+                data = await response.json().catch(() => null);
+                if (response.ok && data && data.success) {
+                    showFormToast(data.message || gettext('Retailer registered successfully.'), 'success');
+                    setTimeout(() => { window.location.href = "{% url 'retailer_list' %}"; }, 900);
+                    return;
+                }
+            } catch (err) {
+                data = { message: gettext('No internet connection. Your details are kept. Please try again.') };
+            }
+
+            button.disabled = false;
+            button.innerHTML = buttonHtml;
+            const message = (data && data.message) || gettext('Could not save. Your details are kept. Please check and try again.');
+            showFormToast(message, 'error');
+
+            // Empty fields: show their usual "required" hint.
+            ((data && data.missing_fields) || []).forEach(name => {
+                const input = form.querySelector('[name="' + name + '"]');
+                if (input) setError(input, SERVER_FIELD_ERRORS[name] || '');
+            });
+            // Any other problem (e.g. username taken): mark the field red,
+            // the message above says what is wrong.
+            if (data && data.field) {
+                const input = form.querySelector('[name="' + data.field + '"]');
+                if (input) { input.classList.add('error'); input.classList.remove('success'); }
+            }
+            focusFirstError();
+        }
 
         // Live-clear errors as the user types / selects
         document.querySelectorAll('.form-control').forEach(input => {
