@@ -51,7 +51,7 @@
         if (table.dataset.mCards) return;
         if (SKIP_TABLE.test(table.className) || table.closest('details, .modal, [class*="modal"]')) return;
         var labels = headerLabels(table);
-        if (!labels || labels.length < 4 || !table.tBodies.length) return;
+        if (!labels || labels.length < 3 || !table.tBodies.length) return;
         table.dataset.mCards = '1';
         table.classList.add('m-cards');
         if (table.parentElement) table.parentElement.classList.add('m-cards-wrap');

@@ -4010,3 +4010,6 @@ msgstr "मेनू"
 
 msgid "Main"
 msgstr "मुख्य"
+
+msgid "Swipe the table sideways to see all columns"
+msgstr "सभी कॉलम देखने के लिए टेबल को बगल में खिसकाएँ"

@@ -1,4 +1,4 @@
-{% load i18n i18n_extras %}{% load qty %}<!DOCTYPE html>
+{% load static %}{% load i18n i18n_extras %}{% load qty %}<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -427,5 +427,6 @@
         {% endif %}
     })();
     </script>
+<script src="{% static 'jss/doc_mobile.js' %}" data-hint="{% translate "Swipe the table sideways to see all columns" %}"></script>
 </body>
 </html>

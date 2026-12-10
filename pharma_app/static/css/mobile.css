@@ -29,13 +29,28 @@ body {
 
     /* Icon buttons big enough for a finger (about 40px). */
     .action-btn,
+    .action-icon-btn,
+    .remove-btn,
+    .btn-remove-row,
+    .modal-close,
     .pay-modal-close,
     .modal-close-po,
     .sidebar-toggle,
-    .sidebar-close {
-        min-width: 40px;
-        min-height: 40px;
+    .sidebar-close,
+    .pagination a,
+    .pagination button,
+    .pagination span {
+        min-width: 40px !important;
+        min-height: 40px !important;
     }
+    .mini-btn,
+    .link-btn {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+    }
+    /* Row of icon buttons: a little more room between them. */
+    .action-btns { gap: 8px !important; }
 }
 
 /* =====================================================================
@@ -262,4 +277,8 @@ body {
 }
 @media (max-width: 640px) {
     table.m-cards td.m-index { display: none !important; }
+}
+
+@media (max-width: 640px) {
+    .pagination { flex-wrap: wrap; gap: 6px; justify-content: center; }
 }
