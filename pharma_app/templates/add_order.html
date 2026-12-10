@@ -594,6 +594,12 @@
                         <label>{% translate "Minimum Stock" %} <span class="required">*</span></label>
                         <input type="number" class="form-control" name="minimum_stock" placeholder="{% translate "e.g., 10" %}" min="0" step="{% if features.decimal_quantity %}0.001{% else %}1{% endif %}" required>
                     </div>
+                    <!-- Opening stock expiry (shops with batch tracking, e.g. pharmacy):
+                         opening stock is saved as batch "OPENING" with this expiry. -->
+                    <div class="form-group" data-rule="batch_tracking" style="display:none">
+                        <label for="modalOpeningExpiry">{% translate "Expiry of Opening Stock" %} <span class="required">*</span></label>
+                        <input type="month" class="form-control" id="modalOpeningExpiry" name="opening_expiry">
+                    </div>
                     
                     <div class="form-group" style="display:flex;align-items:flex-end;">
                         <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:500;margin-bottom:10px;">
@@ -3831,6 +3837,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
 
                 if (missing) { showToast(gettext('Please fill all required fields'), 'error'); return; }
+
+                // Opening stock of a batch-tracked product needs an expiry date.
+                var openingStock = parseFloat(form.querySelector('[name="current_stock"]').value) || 0;
+                var openingExpiry = form.querySelector('[name="opening_expiry"]');
+                if (rules.batch_tracking && openingStock > 0 && openingExpiry && !openingExpiry.value) {
+                    openingExpiry.style.borderColor = '#ef4444';
+                    openingExpiry.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    openingExpiry.focus();
+                    showToast(gettext('Expiry is required when opening stock is more than 0'), 'error');
+                    return;
+                }
+                if (openingExpiry) openingExpiry.style.borderColor = '';
 
                 // Price validations
                 var pp  = parseFloat(form.querySelector('[name="purchase_price"]').value) || 0;
