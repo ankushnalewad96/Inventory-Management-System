@@ -268,6 +268,28 @@
         </div>
     </main>
 
+    {# Phone only: app-style bottom bar for the screens used most #}
+    {% with p=request.path %}
+    <nav class="m-bottom-nav" aria-label="{% translate "Main" %}">
+        <a href="{% url 'dashboard' %}" class="{% if p == '/' %}active{% endif %}">
+            <i class="fas fa-house"></i><span>{% translate "Home" %}</span>
+        </a>
+        <a href="{% url 'product_list' %}" class="{% if p == '/product-list/' or p == '/add-product/' or p == '/low-stock/' %}active{% endif %}">
+            <i class="fas fa-boxes-stacked"></i><span>{% translate "Products" %}</span>
+        </a>
+        <a href="{% url 'sale_create' %}" class="m-nav-sell">
+            <i class="fas fa-plus"></i><span>{% translate "New sale" %}</span>
+        </a>
+        <a href="{% url 'sales_list' %}" class="{% if '/sales/' in p and '/return/' not in p %}active{% endif %}">
+            <i class="fas fa-receipt"></i><span>{% translate "Sales" %}</span>
+        </a>
+        <button type="button" onclick="if (window.openMobileSidebar) openMobileSidebar();">
+            <i class="fas fa-bars"></i><span>{% translate "Menu" %}</span>
+        </button>
+    </nav>
+    {% endwith %}
+    <script src="{% static 'jss/mobile.js' %}"></script>
+
     {% block js %}
 
     {% endblock %}

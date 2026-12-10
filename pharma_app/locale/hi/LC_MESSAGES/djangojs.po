@@ -535,3 +535,18 @@ msgstr "होलसेल दाम बेचने के दाम से ज
 
 msgid "Your price "
 msgstr "आपका दाम "
+
+msgid "Search & filter"
+msgstr "खोजें और छाँटें"
+
+msgid "applied"
+msgstr "लागू"
+
+msgid "Retailer registered successfully."
+msgstr "रिटेलर का खाता बन गया।"
+
+msgid "No internet connection. Your details are kept. Please try again."
+msgstr "इंटरनेट नहीं है। आपकी जानकारी सुरक्षित है। कृपया फिर से कोशिश करें।"
+
+msgid "Could not save. Your details are kept. Please check and try again."
+msgstr "सेव नहीं हो सका। आपकी जानकारी सुरक्षित है। जाँच कर फिर से कोशिश करें।"

@@ -34,7 +34,11 @@ SCRIPT = re.compile(r"<script\b[^>]*>(.*?)</script\s*>", re.S | re.I)
 JS_GETTEXT = re.compile(r"""\bgettext\(\s*'((?:[^'\\]|\\.)*)'\s*\)""")
 
 # Status words the scripts translate from a variable: gettext(paymentStatus).
-JS_EXTRA = ["Paid", "Unpaid", "Partial"]
+JS_EXTRA = [
+    "Paid", "Unpaid", "Partial",
+    # Used in static/jss/mobile.js (static files are not scanned).
+    "Search & filter", "applied",
+]
 
 
 def _unescape(text):

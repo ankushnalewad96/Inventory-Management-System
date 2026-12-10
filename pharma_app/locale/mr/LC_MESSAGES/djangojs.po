@@ -535,3 +535,18 @@ msgstr "होलसेल किंमत विक्री किंमती
 
 msgid "Your price "
 msgstr "तुमची किंमत "
+
+msgid "Search & filter"
+msgstr "शोधा आणि निवडा"
+
+msgid "applied"
+msgstr "लागू"
+
+msgid "Retailer registered successfully."
+msgstr "रिटेलरचे खाते तयार झाले."
+
+msgid "No internet connection. Your details are kept. Please try again."
+msgstr "इंटरनेट नाही. तुमची माहिती जपून ठेवली आहे. कृपया पुन्हा प्रयत्न करा."
+
+msgid "Could not save. Your details are kept. Please check and try again."
+msgstr "सेव्ह झाले नाही. तुमची माहिती जपून ठेवली आहे. तपासून पुन्हा प्रयत्न करा."

@@ -37,3 +37,229 @@ body {
         min-height: 40px;
     }
 }
+
+/* =====================================================================
+   PHONE LAYOUT (up to 768px wide)
+   ===================================================================== */
+
+/* App-style bottom bar: Home, Products, + Sale, Sales, Menu */
+.m-bottom-nav { display: none; }
+/* Phone-only filter button (shown at 640px and below) */
+.m-filter-toggle { display: none; }
+
+@media (max-width: 768px) {
+    .m-bottom-nav {
+        display: flex;
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        z-index: 900;
+        height: calc(62px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: var(--card-bg, #fff);
+        border-top: 1px solid var(--border, #e2e8f0);
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+    }
+    .m-bottom-nav a,
+    .m-bottom-nav button {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        background: none;
+        border: 0;
+        color: var(--text-muted, #64748b);
+        font: inherit;
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+        min-width: 0;
+        cursor: pointer;
+    }
+    .m-bottom-nav i { font-size: 19px; }
+    .m-bottom-nav .active { color: var(--primary, #3b82f6); }
+    .m-bottom-nav .m-nav-sell i {
+        width: 46px; height: 46px;
+        margin-top: -22px;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        color: #fff;
+        background: linear-gradient(135deg, var(--primary, #3b82f6), var(--accent, #6366f1));
+        box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        font-size: 20px;
+    }
+    .m-bottom-nav .m-nav-sell { color: var(--primary, #3b82f6); }
+    /* While typing, the keyboard needs the room. */
+    body.m-typing .m-bottom-nav { display: none; }
+
+    /* Keep the last part of every page above the bar. */
+    .page-body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
+    .messages-container { top: 70px !important; }
+}
+
+@media (max-width: 640px) {
+    /* ---- Summary numbers: two per row, compact ---- */
+    .summary-cards,
+    .stats-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+    .summary-card,
+    .stat-card {
+        padding: 12px !important;
+        gap: 10px !important;
+        min-width: 0;
+    }
+    .summary-card *,
+    .stat-card * { min-width: 0; }
+
+    /* ---- Filters folded behind one button ---- */
+    .m-filter-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        margin: 8px 0;
+        padding: 12px 14px;
+        border: 1px solid var(--border, #e2e8f0);
+        border-radius: 12px;
+        background: var(--card-bg, #fff);
+        color: var(--text-dark, #1e293b);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .m-filter-toggle .m-badge {
+        margin-left: auto;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(59, 130, 246, 0.12);
+        color: var(--primary, #3b82f6);
+        font-size: 12px;
+    }
+    .m-filter-toggle .fa-chevron-down { transition: transform 0.2s; }
+    .m-filter-toggle[aria-expanded="true"] .fa-chevron-down { transform: rotate(180deg); }
+    form.m-collapsed { display: none !important; }
+
+    /* ---- Lists: every row becomes a card with labelled values ---- */
+    .m-cards-wrap { overflow: visible !important; }
+    table.m-cards {
+        width: 100% !important;
+        min-width: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+    }
+    table.m-cards thead { display: none !important; }
+    table.m-cards tbody,
+    table.m-cards tfoot { display: block; }
+    table.m-cards tr {
+        display: block;
+        margin: 10px 0;
+        padding: 4px 14px;
+        background: var(--card-bg, #fff);
+        border: 1px solid var(--border, #e2e8f0);
+        border-radius: 12px;
+        box-shadow: 0 1px 2px var(--shadow, rgba(15, 23, 42, 0.05));
+    }
+    table.m-cards td {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        padding: 9px 0 !important;
+        border: 0 !important;
+        border-bottom: 1px dashed var(--border, #e2e8f0) !important;
+        text-align: right !important;
+        white-space: normal !important;
+        word-break: break-word;
+        position: static !important;
+    }
+    table.m-cards td:last-child { border-bottom: 0 !important; }
+    table.m-cards td::before {
+        content: attr(data-label);
+        flex: 0 0 38%;
+        color: var(--text-muted, #64748b);
+        font-size: 12px;
+        font-weight: 600;
+        text-align: left;
+    }
+    table.m-cards td[data-label=""]::before { display: none; }
+    /* First column = the card's title (product, invoice no., name) */
+    table.m-cards td.m-title {
+        justify-content: flex-start;
+        text-align: left !important;
+        font-size: 15px;
+        font-weight: 600;
+    }
+    table.m-cards td.m-title::before { display: none; }
+    /* Cells with boxes to fill: label on top, box full width */
+    table.m-cards td.m-input {
+        display: block !important;
+        text-align: left !important;
+    }
+    table.m-cards td.m-input::before { display: block; margin-bottom: 6px; }
+    table.m-cards td.m-input input:not([type="checkbox"]):not([type="radio"]),
+    table.m-cards td.m-input select,
+    table.m-cards td.m-input textarea,
+    table.m-cards td.m-input .select2-container { width: 100% !important; max-width: none !important; }
+    /* Buttons cell: buttons on the right, no label */
+    table.m-cards td.m-actions { justify-content: flex-end; flex-wrap: wrap; }
+    table.m-cards td.m-actions::before { display: none; }
+    /* Full-width rows such as "No items yet" */
+    table.m-cards td[colspan] { display: block !important; text-align: center !important; }
+    table.m-cards td[colspan]::before { display: none; }
+    table.m-cards td.hide-mobile,
+    table.m-cards td[hidden] { display: none !important; }
+}
+
+@media (max-width: 640px) {
+    /* Compact cards: values two per line, label above each value. */
+    table.m-cards tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 14px;
+        padding: 10px 14px;
+    }
+    table.m-cards td {
+        display: block !important;
+        padding: 6px 0 !important;
+        border-bottom: 0 !important;
+        text-align: left !important;
+        font-size: 14px;
+    }
+    table.m-cards td::before {
+        display: block;
+        margin-bottom: 2px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+    }
+    table.m-cards td.m-title,
+    table.m-cards td.m-wide,
+    table.m-cards td[colspan] {
+        grid-column: 1 / -1;
+    }
+    table.m-cards td.m-title {
+        padding-bottom: 8px !important;
+        margin-bottom: 2px;
+        border-bottom: 1px solid var(--border, #e2e8f0) !important;
+    }
+    table.m-cards td.m-actions {
+        grid-column: 1 / -1;
+        display: flex !important;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 4px;
+        padding-top: 8px !important;
+        border-top: 1px solid var(--border, #e2e8f0) !important;
+    }
+}
+@media (max-width: 640px) {
+    table.m-cards td.m-index { display: none !important; }
+}

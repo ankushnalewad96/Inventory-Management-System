@@ -4001,3 +4001,12 @@ msgstr "₹%(total)s वसूलना है"
 
 msgid "➕ Other (Add New)"
 msgstr "➕ दूसरा (नया जोड़ें)"
+
+msgid "Home"
+msgstr "होम"
+
+msgid "Menu"
+msgstr "मेनू"
+
+msgid "Main"
+msgstr "मुख्य"
