@@ -4049,3 +4049,45 @@ msgstr "कृपया बिलाचा फोटो (JPG किंवा PNG
 
 msgid "The AI reply could not be read. Please try again."
 msgstr "AI चे उत्तर वाचता आले नाही. कृपया पुन्हा प्रयत्न करा."
+
+msgid "Fill the form"
+msgstr "फॉर्म भरा"
+
+msgid "Match the bill's columns"
+msgstr "बिलाचे कॉलम जुळवा"
+
+msgid "No item table was found on this bill. Check that the column names (Product, Qty...) are visible."
+msgstr "या बिलात आयटमची टेबल सापडली नाही. कॉलमची नावे (Product, Qty...) दिसत आहेत का ते तपासा."
+
+msgid "Photo · PDF · Excel"
+msgstr "फोटो · PDF · Excel"
+
+msgid "Please choose the bill file or photo."
+msgstr "कृपया बिलाची फाइल किंवा फोटो निवडा."
+
+msgid "Please upload an Excel or CSV file, a PDF, or a photo of the bill."
+msgstr "कृपया बिलाची Excel किंवा CSV फाइल, PDF किंवा फोटो अपलोड करा."
+
+msgid "Remember this for bills with the same columns"
+msgstr "याच कॉलमच्या बिलांसाठी लक्षात ठेवा"
+
+msgid "The photo has too much text to read. Take a photo of the bill only."
+msgstr "फोटोमध्ये खूप मजकूर आहे. फक्त बिलाचा फोटो घ्या."
+
+msgid "The text on the photo could not be read. Use a clear, straight photo in good light."
+msgstr "फोटोवरील मजकूर वाचता आला नाही. चांगल्या उजेडात स्पष्ट, सरळ फोटो घ्या."
+
+msgid "This PDF is a scanned picture, so its text cannot be read here. Take a photo of the bill instead."
+msgstr "हा PDF स्कॅन केलेले चित्र आहे, त्यामुळे त्याचा मजकूर येथे वाचता येत नाही. त्याऐवजी बिलाचा फोटो घ्या."
+
+msgid "This bill uses column names we do not know yet. Tell us what each column is, once. Product name and Quantity are needed."
+msgstr "या बिलात आम्हाला अजून माहीत नसलेली कॉलम नावे आहेत. प्रत्येक कॉलम काय आहे ते एकदा सांगा. प्रॉडक्टचे नाव आणि प्रमाण आवश्यक आहेत."
+
+msgid "This file could not be read. Check that it is a bill, then try again."
+msgstr "ही फाइल वाचता आली नाही. ते बिल आहे का ते तपासून पुन्हा प्रयत्न करा."
+
+msgid "This file is empty."
+msgstr "ही फाइल रिकामी आहे."
+
+msgid "Upload the supplier's bill: photo, PDF or Excel / CSV file. The form fills itself for you to check."
+msgstr "सप्लायरचे बिल अपलोड करा: फोटो, PDF किंवा Excel / CSV फाइल. फॉर्म आपोआप भरेल, तुम्ही तपासा."

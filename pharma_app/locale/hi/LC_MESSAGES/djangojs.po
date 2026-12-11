@@ -604,3 +604,102 @@ msgstr "AI नोट:"
 
 msgid "AI can misread. Check every line before saving."
 msgstr "AI से गलती हो सकती है। सेव करने से पहले हर लाइन जाँचें।"
+
+msgid "(%s remembered from earlier bills)"
+msgstr "(%s पिछले बिलों से याद रखे गए)"
+
+msgid "Amount"
+msgstr "रकम"
+
+msgid "Batch"
+msgstr "बैच"
+
+msgid "Check every line before saving."
+msgstr "सेव करने से पहले हर लाइन जाँचें।"
+
+msgid "Choose which column is the Product name and which is the Quantity."
+msgstr "चुनें कि कौन सा कॉलम प्रोडक्ट का नाम है और कौन सा मात्रा।"
+
+msgid "Discount %"
+msgstr "छूट %"
+
+msgid "E-invoice QR code read: bill number, date and total are exact."
+msgstr "ई-इनवॉइस QR कोड पढ़ा गया: बिल नंबर, तारीख और कुल रकम सटीक हैं।"
+
+msgid "Expiry"
+msgstr "एक्सपायरी"
+
+msgid "Free quantity"
+msgstr "फ्री मात्रा"
+
+msgid "GST %"
+msgstr "GST %"
+
+msgid "Getting the photo reader ready (first time only, about 10 MB)..."
+msgstr "फोटो रीडर तैयार हो रहा है (सिर्फ पहली बार, लगभग 10 MB)..."
+
+msgid "No item lines could be read. Add the items by hand, or try a clearer photo."
+msgstr "कोई आइटम लाइन पढ़ी नहीं जा सकी। आइटम हाथ से जोड़ें या साफ़ फोटो लें।"
+
+msgid "Not needed"
+msgstr "ज़रूरी नहीं"
+
+msgid "Opening the photo..."
+msgstr "फोटो खुल रही है..."
+
+msgid "Pack / unit"
+msgstr "पैक / यूनिट"
+
+msgid "Photo reading can mix up letters and numbers. Check batch numbers and expiry dates."
+msgstr "फोटो पढ़ते समय अक्षर और अंक गड़बड़ा सकते हैं। बैच नंबर और एक्सपायरी जाँचें।"
+
+msgid "Product name"
+msgstr "प्रोडक्ट का नाम"
+
+msgid "Quantity"
+msgstr "मात्रा"
+
+msgid "Rate (before tax)"
+msgstr "दाम (टैक्स से पहले)"
+
+msgid "Read by AI."
+msgstr "AI द्वारा पढ़ा गया।"
+
+msgid "Read from the Excel / CSV file."
+msgstr "Excel / CSV फ़ाइल से पढ़ा गया।"
+
+msgid "Read from the PDF."
+msgstr "PDF से पढ़ा गया।"
+
+msgid "Read from the photo on your phone."
+msgstr "आपके फ़ोन पर फोटो से पढ़ा गया।"
+
+msgid "Read with AI instead"
+msgstr "इसके बजाय AI से पढ़ें"
+
+msgid "Reading the bill..."
+msgstr "बिल पढ़ा जा रहा है..."
+
+msgid "Reading the photo on your phone..."
+msgstr "आपके फ़ोन पर फोटो पढ़ी जा रही है..."
+
+msgid "Reading the photo on your phone... %s%"
+msgstr "आपके फ़ोन पर फोटो पढ़ी जा रही है... %s%"
+
+msgid "Tell us which column is which (only once for this kind of bill)."
+msgstr "बताएँ कि कौन सा कॉलम क्या है (इस तरह के बिल के लिए सिर्फ एक बार)।"
+
+msgid "The QR code on the bill says %s items, but %s were read. Check for missing lines."
+msgstr "बिल का QR कोड %s आइटम बताता है, पर %s पढ़े गए। छूटी लाइनें जाँचें।"
+
+msgid "The photo reader could not be downloaded. Check the internet and try again."
+msgstr "फोटो रीडर डाउनलोड नहीं हो सका। इंटरनेट जाँचकर फिर कोशिश करें।"
+
+msgid "This photo could not be opened. Take the photo again (JPG or PNG)."
+msgstr "यह फोटो खुल नहीं सकी। फिर से फोटो लें (JPG या PNG)।"
+
+msgid "Used the column matching you saved before."
+msgstr "पहले सेव की गई कॉलम मिलान का उपयोग किया।"
+
+msgid "e.g."
+msgstr "जैसे"

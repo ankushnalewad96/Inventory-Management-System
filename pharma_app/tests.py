@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import (
+    BillImportMemory,
     Payment,
     Brand,
     Category,
@@ -6158,3 +6159,66 @@ class PurchaseBillScanTests(TestCase):
         self.client.logout()
         response = self.upload()
         self.assertEqual(response.status_code, 302)
+
+
+from . import bill_import  # noqa: E402
+
+
+class PurchaseBillImportTests(BaseTestData):
+    """New Purchase > Upload Bill without AI: CSV reading, column memory, product-name memory."""
+
+    CSV = (b"Invoice No,SPD/1\nDate,09/12/2026\n"
+           b"Product Name,Batch No,Expiry,Qty,Free,MRP,Rate,GST %,Amount\n"
+           b"PARACETAMOL 500 TAB,DL2401,03/27,10,1,33.60,24.50,5,245.00\n")
+    ODD = b"Item Desc,Lot,Units,Cost\nPARACETAMOL 500 TAB,DL2401,10,24.50\n"
+
+    def setUp(self):
+        self.client.login(username="shopa", password=self.password)
+        self.url = reverse("purchase_bill_import")
+
+    def post(self, data, name="bill.csv", **extra):
+        return self.client.post(self.url, {"bill": SimpleUploadedFile(name, data), **extra})
+
+    def test_reads_csv(self):
+        response = self.post(self.CSV)
+        self.assertEqual(response.status_code, 200, response.content)
+        bill = response.json()["bill"]
+        self.assertEqual(bill["bill_number"], "SPD/1")
+        self.assertEqual(bill["bill_date"], "2026-12-09")
+        item = bill["items"][0]
+        self.assertEqual((item["quantity"], item["free_quantity"], item["rate"], item["expiry"]), (10, 1, 24.5, "2027-03"))
+
+    def test_unknown_columns_are_matched_once_and_remembered(self):
+        first = self.post(self.ODD).json()["bill"]
+        self.assertTrue(first["needs_mapping"])
+        mapping = '{"0": "name", "1": "batch", "2": "quantity", "3": "rate"}'
+        second = self.post(self.ODD, mapping=mapping, remember_columns="1").json()["bill"]
+        self.assertEqual(second["items"][0]["quantity"], 10)
+        third = self.post(self.ODD).json()["bill"]
+        self.assertTrue(third.get("remembered_columns"))
+        self.assertFalse(third["needs_mapping"])
+
+    def test_remembered_product_name(self):
+        product = Product.objects.filter(retailer=self.retailer_a).first()
+        BillImportMemory.objects.create(retailer=self.retailer_a, kind=BillImportMemory.KIND_PRODUCT,
+                                        key=bill_import.name_key("PARACETAMOL 500 TAB"), value={"product_id": product.id})
+        bill = self.post(self.CSV).json()["bill"]
+        self.assertEqual(bill["items"][0].get("known_product"), product.product_name)
+
+    def test_other_shops_memory_is_not_used(self):
+        product_b = Product.objects.filter(retailer=self.retailer_b).first()
+        BillImportMemory.objects.create(retailer=self.retailer_b, kind=BillImportMemory.KIND_PRODUCT,
+                                        key=bill_import.name_key("PARACETAMOL 500 TAB"), value={"product_id": product_b.id})
+        bill = self.post(self.CSV).json()["bill"]
+        self.assertNotIn("known_product", bill["items"][0])
+
+    def test_name_key_ignores_spacing_and_photo_misreads(self):
+        self.assertEqual(bill_import.name_key("DOLO-650 TAB 15'S"), bill_import.name_key("Dolo 650 tab 15s"))
+        self.assertEqual(bill_import.name_key("PAN 4O TAB"), bill_import.name_key("Pan 40 Tab"))
+
+    def test_rejects_other_files(self):
+        self.assertEqual(self.post(b"\x00\x01binary", name="bill.bin").status_code, 422)
+
+    def test_needs_login(self):
+        self.client.logout()
+        self.assertEqual(self.post(self.CSV).status_code, 302)

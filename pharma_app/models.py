@@ -2037,3 +2037,39 @@ class PurchasePayment(models.Model):
 
     def __str__(self):
         return f"{self.purchase.bill_number} - {self.amount}"
+
+
+class BillImportMemory(models.Model):
+    """
+    What a shop taught the bill reader (New Purchase > Upload Bill):
+
+    - kind "columns": key = a bill's column headings, value = {"columns": {"0": "name", ...}}
+      (chosen once for a supplier whose file uses unusual column names)
+    - kind "product": key = a product name as printed on suppliers' bills (normalised),
+      value = {"product_id": <id>} (learned when a purchase filled from a bill is saved)
+    """
+
+    KIND_COLUMNS = "columns"
+    KIND_PRODUCT = "product"
+    KIND_CHOICES = [
+        (KIND_COLUMNS, "Column matching"),
+        (KIND_PRODUCT, "Product name on bill"),
+    ]
+
+    retailer = models.ForeignKey(
+        Retailer,
+        on_delete=models.CASCADE,
+        related_name="bill_import_memory",
+    )
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES)
+    key = models.CharField(max_length=255)
+    value = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["retailer", "kind", "key"], name="unique_bill_import_memory"),
+        ]
+
+    def __str__(self):
+        return f"{self.retailer_id} {self.kind}: {self.key[:40]}"

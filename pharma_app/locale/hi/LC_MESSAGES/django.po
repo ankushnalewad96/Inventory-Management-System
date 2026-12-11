@@ -4049,3 +4049,45 @@ msgstr "कृपया बिल की फोटो (JPG या PNG) या PD
 
 msgid "The AI reply could not be read. Please try again."
 msgstr "AI का जवाब पढ़ा नहीं जा सका। कृपया फिर से कोशिश करें।"
+
+msgid "Fill the form"
+msgstr "फ़ॉर्म भरें"
+
+msgid "Match the bill's columns"
+msgstr "बिल के कॉलम मिलाएँ"
+
+msgid "No item table was found on this bill. Check that the column names (Product, Qty...) are visible."
+msgstr "इस बिल में आइटम की टेबल नहीं मिली। देखें कि कॉलम के नाम (Product, Qty...) दिख रहे हैं।"
+
+msgid "Photo · PDF · Excel"
+msgstr "फोटो · PDF · Excel"
+
+msgid "Please choose the bill file or photo."
+msgstr "कृपया बिल की फ़ाइल या फोटो चुनें।"
+
+msgid "Please upload an Excel or CSV file, a PDF, or a photo of the bill."
+msgstr "कृपया बिल की Excel या CSV फ़ाइल, PDF या फोटो अपलोड करें।"
+
+msgid "Remember this for bills with the same columns"
+msgstr "इन्हीं कॉलम वाले बिलों के लिए याद रखें"
+
+msgid "The photo has too much text to read. Take a photo of the bill only."
+msgstr "फोटो में बहुत ज़्यादा लिखा है। सिर्फ बिल की फोटो लें।"
+
+msgid "The text on the photo could not be read. Use a clear, straight photo in good light."
+msgstr "फोटो का लिखा पढ़ा नहीं जा सका। अच्छी रोशनी में साफ़, सीधी फोटो लें।"
+
+msgid "This PDF is a scanned picture, so its text cannot be read here. Take a photo of the bill instead."
+msgstr "यह PDF स्कैन की हुई तस्वीर है, इसलिए इसका लिखा यहाँ नहीं पढ़ा जा सकता। इसकी जगह बिल की फोटो लें।"
+
+msgid "This bill uses column names we do not know yet. Tell us what each column is, once. Product name and Quantity are needed."
+msgstr "इस बिल में ऐसे कॉलम नाम हैं जो हम अभी नहीं जानते। एक बार बताएँ कि हर कॉलम क्या है। प्रोडक्ट का नाम और मात्रा ज़रूरी हैं।"
+
+msgid "This file could not be read. Check that it is a bill, then try again."
+msgstr "यह फ़ाइल पढ़ी नहीं जा सकी। देखें कि यह बिल है, फिर कोशिश करें।"
+
+msgid "This file is empty."
+msgstr "यह फ़ाइल खाली है।"
+
+msgid "Upload the supplier's bill: photo, PDF or Excel / CSV file. The form fills itself for you to check."
+msgstr "सप्लायर का बिल अपलोड करें: फोटो, PDF या Excel / CSV फ़ाइल। फ़ॉर्म अपने आप भर जाएगा, आप जाँच लें।"

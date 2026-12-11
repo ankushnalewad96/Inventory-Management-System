@@ -8,3 +8,9 @@ gunicorn>=23.0
 whitenoise>=6.9
 dj-database-url>=2.3
 psycopg[binary]>=3.2
+
+# Upload Bill (free reading): Excel / CSV, PDF text, QR codes
+openpyxl==3.1.5
+xlrd==2.0.2
+pdfplumber==0.11.10
+opencv-python-headless>=4.10

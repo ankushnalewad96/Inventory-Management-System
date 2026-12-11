@@ -1,3 +1,4 @@
+import json
 import logging
 import re
 from datetime import date, datetime, timedelta
@@ -23,8 +24,10 @@ from django.views.decorators.http import require_GET, require_POST
 
 from . import batches as batch_stock
 from . import bill_scan
+from . import bill_import
 from .gst import gst_choices, parse_rate as parse_gst_rate
 from .models import (
+    BillImportMemory,
     Brand,
     Category,
     Customer,
@@ -2794,6 +2797,8 @@ def add_order(request):
         "shop_type_choices": active_shop_type_choices(),
         # GST slabs for the item rows (single source: gst.py)
         "gst_choices": gst_choices(),
+        # Upload Bill: paid AI reading is offered only when its key is set
+        "bill_ai_enabled": bill_scan.is_configured(),
         # MRP / HSN / price rules per shop for the "Add New Product" popup
         "shop_rules": product_rules_by_shop(
             retailer_list if request.user.is_superuser else [retailers]
@@ -3320,6 +3325,9 @@ def _handle_add_order(request):
                 item_data=item_data
             )
 
+            # Names printed on the supplier's bill -> products (Upload Bill learns them).
+            _remember_bill_names(retailer, item_data)
+
 
             # =================================================
             # SAVE BILL FILE
@@ -3763,6 +3771,9 @@ def _prepare_purchase_items(
         item_data.append({
 
             "product": product,
+
+            # Name as printed on the supplier's bill (set when the row was filled by Upload Bill).
+            "bill_name": request.POST.get(f"item_billname_{index}", "").strip()[:200],
 
             "unit": unit,
 
@@ -6838,6 +6849,126 @@ def _querystring_without_page(request):
     params = request.GET.copy()
     params.pop("page", None)
     return params.urlencode()
+
+
+# ********************************* Read a bill without AI (free) *********************************
+
+def _bill_import_retailer(request):
+    """Shop the bill is for: the retailer's own shop, or the one an admin picked."""
+
+    if request.user.is_superuser:
+        retailer_id = (request.POST.get("retailer") or "").strip()
+        return Retailer.objects.filter(pk=retailer_id).first() if retailer_id.isdigit() else None
+    return _get_user_retailer(request.user)
+
+
+@require_POST
+@login_required(login_url="/user-login/")
+def purchase_bill_import(request):
+    """
+    New Purchase > "Upload Bill" (free): read an Excel / CSV file, a PDF, an
+    e-invoice QR or a photo (words read on the phone) and return the bill
+    as JSON. The page matches suppliers / products and fills the form.
+    Columns matched by hand and product names on bills are remembered per shop.
+    """
+
+    upload = request.FILES.get("bill")
+    if upload is not None and upload.size > bill_scan.MAX_BYTES:
+        return JsonResponse({"success": False, "message": gettext("The file is too large (max 10 MB). Take a photo instead, or use a smaller PDF.")}, status=400)
+
+    data = upload.read() if upload is not None else b""
+    filename = upload.name if upload is not None else ""
+
+    ocr_words = None
+    raw_words = request.POST.get("ocr_words")
+    if raw_words:
+        if len(raw_words) > 3_000_000:
+            return JsonResponse({"success": False, "message": gettext("The photo has too much text to read. Take a photo of the bill only.")}, status=400)
+        try:
+            ocr_words = json.loads(raw_words)
+        except ValueError:
+            ocr_words = None
+        if not isinstance(ocr_words, list):
+            ocr_words = None
+
+    mapping = None
+    remember = request.POST.get("remember_columns") == "1"
+    raw_mapping = request.POST.get("mapping")
+    if raw_mapping:
+        try:
+            mapping = {str(k): str(v) for k, v in json.loads(raw_mapping).items() if str(v) in bill_import.FIELDS}
+        except (ValueError, AttributeError):
+            mapping = None
+
+    retailer = _bill_import_retailer(request)
+    own_gstins = [retailer.gst_number] if retailer and retailer.gst_number else []
+
+    try:
+        result = bill_import.import_bill(data, filename, ocr_words=ocr_words, mapping=mapping, own_gstins=own_gstins)
+        signature = result.get("signature")
+        if retailer and signature:
+            memory = BillImportMemory.objects.filter(retailer=retailer, kind=BillImportMemory.KIND_COLUMNS, key=signature)
+            if mapping and remember:
+                BillImportMemory.objects.update_or_create(
+                    retailer=retailer, kind=BillImportMemory.KIND_COLUMNS, key=signature,
+                    defaults={"value": {"columns": mapping}},
+                )
+            elif not mapping:
+                saved = memory.first()
+                if saved and isinstance(saved.value.get("columns"), dict):
+                    result = bill_import.import_bill(data, filename, ocr_words=ocr_words,
+                                                     mapping=saved.value["columns"], own_gstins=own_gstins)
+                    result["remembered_columns"] = True
+    except bill_import.ImportProblem as exc:
+        return JsonResponse({"success": False, "message": gettext(str(exc))}, status=422)
+    except Exception:
+        logger.exception("Bill import failed")
+        return JsonResponse({"success": False, "message": gettext("This file could not be read. Check that it is a bill, then try again.")}, status=422)
+
+    # QR read on the phone (full-size photo) when the server could not.
+    qr_text = (request.POST.get("qr_text") or "").strip()
+    if qr_text and not result.get("qr"):
+        qr = bill_import.details_from_qr_text(qr_text[:4000])
+        if qr:
+            result["qr"] = qr
+            for key in ("supplier_gstin", "bill_number", "bill_date", "total_amount"):
+                if qr.get(key):
+                    result[key] = qr[key]
+            if qr.get("item_count"):
+                result["expected_items"] = qr["item_count"]
+            result["is_bill"] = True
+
+    # Product names this shop has linked before.
+    if retailer and result.get("items"):
+        keys = {bill_import.name_key(item["name"]): item for item in result["items"]}
+        learned = BillImportMemory.objects.filter(retailer=retailer, kind=BillImportMemory.KIND_PRODUCT, key__in=list(keys))
+        ids = {m.key: m.value.get("product_id") for m in learned}
+        names = dict(Product.objects.filter(retailer=retailer, is_active=True, id__in=[i for i in ids.values() if i])
+                     .values_list("id", "product_name"))
+        for key, item in keys.items():
+            if names.get(ids.get(key)):
+                item["known_product"] = names[ids[key]]
+
+    if not result.get("is_bill"):
+        return JsonResponse({"success": False, "message": gettext("No bill items could be read. Use a clear, straight photo of the whole bill, or a PDF.")}, status=422)
+
+    return JsonResponse({"success": True, "bill": result})
+
+
+def _remember_bill_names(retailer, item_data):
+    """After a purchase filled from a bill is saved: remember 'name on bill -> product' for next time."""
+
+    try:
+        for item in item_data:
+            key = bill_import.name_key(item.get("bill_name"))
+            if not key or not item.get("product"):
+                continue
+            BillImportMemory.objects.update_or_create(
+                retailer=retailer, kind=BillImportMemory.KIND_PRODUCT, key=key,
+                defaults={"value": {"product_id": item["product"].id}},
+            )
+    except Exception:   # noqa: BLE001 - learning must never block saving a purchase
+        logger.exception("Could not remember bill product names")
 
 
 # ********************************* Read a bill with AI *********************************

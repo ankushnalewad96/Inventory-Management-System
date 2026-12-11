@@ -2310,3 +2310,26 @@ select.form-control option[value="other"] {
 }
 [data-theme="dark"] .ai-row-note.warn { color: #fbbf24; }
 [data-theme="dark"] .bill-scan-panel.error { color: #fca5a5; }
+
+/* ===== Upload bill: column matching ===== */
+.column-map-dialog { max-width: 560px; }
+.column-map-help { margin: 0 0 12px; font-size: 13.5px; color: var(--text-muted); line-height: 1.5; }
+.column-map-list { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; }
+.column-map-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+.column-map-row .cm-head { min-width: 0; }
+.column-map-row .cm-head b { display: block; font-size: 13.5px; overflow-wrap: anywhere; }
+.column-map-row .cm-head small { display: block; color: var(--text-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.column-map-remember { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13.5px; cursor: pointer; }
+.bill-scan-panel .bsp-title small { font-weight: 500; color: var(--text-muted); }
+.bill-scan-panel .bsp-ai { margin-left: 4px; }
+@media (max-width: 480px) {
+    .column-map-row { grid-template-columns: 1fr; }
+}

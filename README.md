@@ -83,19 +83,24 @@ builds translations, collects static files and runs migrations.
 Own domain: add it under **Settings > Custom Domains** in Render, then set
 `DJANGO_ALLOWED_HOSTS=yourdomain.in,www.yourdomain.in`.
 
-### AI bill reading (New Purchase > Upload Bill)
+### Upload Bill (New Purchase) - free, no AI needed
 
-Shops can photograph or upload a supplier's bill; AI (Anthropic's Claude)
-reads it and fills the purchase form for them to check before saving.
+Shops upload the supplier's bill and the purchase form fills itself for them
+to check before saving. Nothing here costs money to run:
 
-1. Create an API key at https://console.anthropic.com (add billing there).
-2. On Render: **dukaanpro > Environment > Add Environment Variable**
-   `ANTHROPIC_API_KEY` = your key, then **Save, rebuild, and deploy**.
-3. Optional: `BILL_SCAN_MODEL` to use a different model (default `claude-sonnet-5-5`).
+| Bill | How it is read |
+|---|---|
+| Excel / CSV file from the supplier's billing software | On the server (`openpyxl`, `xlrd`) |
+| PDF made by billing software | Text and positions on the server (`pdfplumber`) |
+| E-invoice QR code (in the PDF or photo) | On the server (OpenCV) or the phone's own QR reader: exact GSTIN, bill no., date, total, item count |
+| Photo | Text recognised **on the shop's phone** (Tesseract.js, loaded from jsDelivr, about 10 MB the first time), then turned into rows on the server |
 
-Without the key the button shows "AI bill reading is not set up yet".
-Each bill costs roughly ₹1-3 of AI usage. Bill images are sent to
-Anthropic to be read and are not stored by DukaanPro.
+The app learns per shop (`BillImportMemory`): columns matched by hand once
+are reused for bills with the same columns, and every purchase saved from a
+bill teaches it which product a printed name means.
+
+Optional paid AI (Anthropic Claude): add `ANTHROPIC_API_KEY` on Render and a
+"Read with AI instead" button appears. Without the key nothing is charged.
 
 ### Any other server
 
@@ -121,6 +126,8 @@ pharma_app/
     models.py        shops, products, batches, purchases, sales, returns, accounts
     *_views.py       pages
     pwa_views.py     installable app: manifest, service worker, offline page
+    bill_import.py   Upload Bill without AI: Excel/CSV, PDF, QR, phone photo text
+    bill_scan.py     optional paid AI bill reading
     templates/       HTML pages
     static/          CSS and JavaScript
     locale/          Hindi and Marathi translations

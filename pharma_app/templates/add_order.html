@@ -26,11 +26,11 @@
         <h2><i class="fas fa-file-invoice"></i>{% translate "Purchase Order Details" %}</h2>
         <div>
             <button type="button" class="upload-bill-btn ai" id="uploadBillBtn"
-                    title="{% translate "Take a photo or upload the supplier's bill. AI fills this form for you to check." %}">
-                <i class="fas fa-wand-magic-sparkles"></i> {% translate "Upload Bill" %} <span class="ai-chip">AI</span>
+                    title="{% translate "Upload the supplier's bill: photo, PDF or Excel / CSV file. The form fills itself for you to check." %}">
+                <i class="fas fa-file-import"></i> {% translate "Upload Bill" %} <span class="ai-chip">{% translate "Photo · PDF · Excel" %}</span>
             </button>
             <span id="billFileName" style="margin-left:8px;font-size:13px;color:var(--text-muted);"></span>
-            <input type="file" id="billFileInput" style="display:none;" accept="image/*,application/pdf">
+            <input type="file" id="billFileInput" style="display:none;" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
         </div>
         
     </div>
@@ -71,7 +71,7 @@
                             <select class="form-control" id="supplierSelect" name="supplier" required>
                                 <option value="">{% translate "Select Supplier" %}</option>
                                 {% for supplier in supplier_list %}
-                                    <option value="{{ supplier.id }}" data-retailer="{{ supplier.retailer_id }}" data-summary-url="{% url 'supplier_summary' supplier.id %}">{{ supplier.supplier_name }}</option>
+                                    <option value="{{ supplier.id }}" data-retailer="{{ supplier.retailer_id }}" data-gstin="{{ supplier.gst_number|default:''|upper }}" data-summary-url="{% url 'supplier_summary' supplier.id %}">{{ supplier.supplier_name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -752,6 +752,28 @@
         <div class="modal-body-po" id="historyModalBody"></div>
         <div class="modal-footer-po">
             <button type="button" class="btn-modal btn-modal-outline modal-close" data-modal="historyModal">{% translate "Close" %}</button>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Bill: match the bill's columns once (remembered for this shop) -->
+<div class="modal-overlay-po" id="columnMapModal">
+    <div class="modal-dialog-po column-map-dialog">
+        <div class="modal-header-po">
+            <h3><span class="modal-header-icon product"><i class="fas fa-table-columns"></i></span> {% translate "Match the bill's columns" %}</h3>
+            <button type="button" class="modal-close-po" data-modal="columnMapModal"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body-po">
+            <p class="column-map-help">{% translate "This bill uses column names we do not know yet. Tell us what each column is, once. Product name and Quantity are needed." %}</p>
+            <div class="column-map-list" id="columnMapList"></div>
+            <label class="column-map-remember">
+                <input type="checkbox" id="columnMapRemember" checked>
+                {% translate "Remember this for bills with the same columns" %}
+            </label>
+        </div>
+        <div class="modal-footer-po">
+            <button type="button" class="btn-modal btn-modal-outline modal-close" data-modal="columnMapModal">{% translate "Cancel" %}</button>
+            <button type="button" class="btn-modal btn-modal-success" id="columnMapApply"><i class="fas fa-check"></i> {% translate "Fill the form" %}</button>
         </div>
     </div>
 </div>
@@ -3111,10 +3133,21 @@ document.addEventListener('DOMContentLoaded', function () {
     const SUPPLIER_NOISE = new Set(['m', 's', 'ms', 'pvt', 'private', 'ltd', 'limited', 'llp', 'co', 'company',
         'the', 'and', 'firm', 'shop', 'store', 'stores']);
 
+    function fixMisreads(text) {
+        // photo misreads next to digits: PAN4O -> pan40, SO0MG -> 500mg (but "15s" stays)
+        const fix = { o: '0', i: '1', l: '1', s: '5' };
+        for (let round = 0; round < 3; round++) {
+            text = text.replace(/(\d)[oil]|[oil](?=\d)|s(?=\d)/g, function (m, d) {
+                return d ? d + fix[m.slice(1)] : fix[m];
+            });
+        }
+        return text;
+    }
+
     function nameTokens(text, noise) {
-        return String(text || '').toLowerCase()
+        return fixMisreads(String(text || '').toLowerCase())
             .replace(/(\d)\s*(mg|ml|gm|g|kg|mcg|iu|ltr|l)\b/g, '$1')      // "650 mg" -> "650"
-            .replace(/[^a-z0-9ऀ-ॿ]+/g, ' ')
+            .replace(/[^a-z0-9\u0900-\u097f]+/g, ' ')
             .split(' ')
             .filter(function (t) { return t && !noise.has(t); });
     }
@@ -3298,17 +3331,21 @@ document.addEventListener('DOMContentLoaded', function () {
         setField(document.getElementById('billNumber'), bill.bill_number);
         setField(document.getElementById('billDate'), bill.bill_date);
 
-        // Supplier
+        // Supplier: exact GSTIN first, then the name
         const supplierSelect = document.getElementById('supplierSelect');
-        if (supplierSelect && bill.supplier_name) {
+        if (supplierSelect && (bill.supplier_name || bill.supplier_gstin)) {
             const options = Array.prototype.filter.call(supplierSelect.options, function (o) { return o.value; });
-            const match = bestMatch(bill.supplier_name, options, function (o) { return o.textContent; }, SUPPLIER_NOISE, 0.6);
+            const byGstin = bill.supplier_gstin && options.find(function (o) {
+                return (o.dataset.gstin || '').toUpperCase() === String(bill.supplier_gstin).toUpperCase();
+            });
+            const match = byGstin || (bill.supplier_name &&
+                bestMatch(bill.supplier_name, options, function (o) { return o.textContent; }, SUPPLIER_NOISE, 0.6));
             if (match) {
                 setField(supplierSelect, match.value);
             } else {
                 report.warnings.push(interpolate(
                     gettext('Supplier on the bill, "%s", is not in your supplier list. Choose it or add it first.'),
-                    [escapeHtml(bill.supplier_name) + (bill.supplier_gstin ? ' (GSTIN ' + escapeHtml(bill.supplier_gstin) + ')' : '')]));
+                    [escapeHtml(bill.supplier_name || '') + (bill.supplier_gstin ? ' (GSTIN ' + escapeHtml(bill.supplier_gstin) + ')' : '')]));
             }
         }
 
@@ -3324,14 +3361,24 @@ document.addEventListener('DOMContentLoaded', function () {
             const options = Array.prototype.filter.call(select.options, function (o) {
                 return o.value && (shopId === null || o.dataset.retailer === shopId);
             });
-            const match = bestMatch(item.name, options, function (o) { return o.value; }, PRODUCT_NOISE, 0.6);
+            // Remembered from an earlier bill, else the closest name.
+            const remembered = item.known_product && options.find(function (o) { return o.value === item.known_product; });
+            const match = remembered || bestMatch(item.name, options, function (o) { return o.value; }, PRODUCT_NOISE, 0.6);
             const notes = [];
+
+            // Keep the bill's own name: when saved, the app learns it for next time.
+            const billName = document.createElement('input');
+            billName.type = 'hidden';
+            billName.name = select.name.replace('item_name_', 'item_billname_');
+            billName.value = item.name;
+            row.querySelector('.product-cell').appendChild(billName);
 
             if (match) {
                 select.value = match.value;
                 fire(select, 'change');
                 report.matched++;
-                if (nameScore(item.name, match.value, PRODUCT_NOISE) < 0.999) {
+                if (remembered) report.remembered = (report.remembered || 0) + 1;
+                if (!remembered && nameScore(item.name, match.value, PRODUCT_NOISE) < 0.999) {
                     notes.push(interpolate(gettext('On bill: "%s". Check this is the same product.'), [escapeHtml(item.name)]));
                 }
             } else {
@@ -3394,23 +3441,289 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        data.bill.source = 'ai';
+        showFilledSummary(data.bill);
+    }
+
+    /* ---------------------------------------------------------
+       FREE READING (no AI): Excel / CSV / PDF are read on the
+       server; for a photo the phone reads the text (Tesseract.js,
+       free, on the device) and the QR code, and sends the words.
+       --------------------------------------------------------- */
+    const BILL_IMPORT_URL = "{% url 'purchase_bill_import' %}";
+    const BILL_AI_ENABLED = {{ bill_ai_enabled|yesno:"true,false" }};
+    const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    const FIELD_LABELS = {
+        '': gettext('Not needed'), name: gettext('Product name'), quantity: gettext('Quantity'),
+        free_quantity: gettext('Free quantity'), batch: gettext('Batch'), expiry: gettext('Expiry'),
+        mrp: 'MRP', rate: gettext('Rate (before tax)'), discount_percent: gettext('Discount %'),
+        gst_percent: gettext('GST %'), cgst_percent: 'CGST %', sgst_percent: 'SGST %', igst_percent: 'IGST %',
+        amount: gettext('Amount'), pack: gettext('Pack / unit'), hsn: 'HSN',
+    };
+    let lastUpload = null;      // { file, ocrWords, qrText } of the bill being read
+    let ocrWorker = null;       // phone text reader, loaded once
+
+    function isPhoto(file) {
+        return /^image\//.test(file.type || '') || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || '');
+    }
+
+    function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+            if (window.Tesseract) { resolve(); return; }
+            const tag = document.createElement('script');
+            tag.src = src;
+            tag.onload = function () { resolve(); };
+            tag.onerror = function () { reject(new Error('script')); };
+            document.head.appendChild(tag);
+        });
+    }
+
+    function loadImage(file) {
+        return new Promise(function (resolve, reject) {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+            img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
+            img.src = url;
+        });
+    }
+
+    // Photo -> canvas (largest side <= maxSide); clean = greyscale + stronger contrast for reading.
+    function photoCanvas(img, maxSide, clean) {
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        if (clean) {
+            const pic = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const px = pic.data, hist = new Uint32Array(256);
+            for (let i = 0; i < px.length; i += 4) {
+                const g = (px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000 | 0;
+                px[i] = g; hist[g]++;
+            }
+            const total = px.length / 4;
+            let lo = 0, hi = 255, seen = 0;
+            for (; lo < 255; lo++) { seen += hist[lo]; if (seen > total * 0.02) break; }
+            for (seen = 0; hi > 0; hi--) { seen += hist[hi]; if (seen > total * 0.02) break; }
+            const range = Math.max(1, hi - lo);
+            for (let i = 0; i < px.length; i += 4) {
+                const v = Math.max(0, Math.min(255, (px[i] - lo) * 255 / range));
+                px[i] = px[i + 1] = px[i + 2] = v;
+            }
+            ctx.putImageData(pic, 0, 0);
+        }
+        return canvas;
+    }
+
+    // QR on the phone, from the full-size photo (Android Chrome; others: the server tries).
+    async function readQrOnPhone(img) {
+        try {
+            if (!('BarcodeDetector' in window)) return '';
+            const formats = await window.BarcodeDetector.getSupportedFormats();
+            if (formats.indexOf('qr_code') === -1) return '';
+            const codes = await new window.BarcodeDetector({ formats: ['qr_code'] }).detect(img);
+            const useful = codes.map(function (c) { return c.rawValue || ''; })
+                .find(function (t) { return t.split('.').length === 3 || /^upi:/i.test(t); });
+            return useful || '';
+        } catch (error) {
+            return '';
+        }
+    }
+
+    // Text on the photo, read on the phone: words with their position and line.
+    async function readTextOnPhone(canvas, progress) {
+        if (typeof window.__billOcrForTests === 'function') return window.__billOcrForTests(canvas);
+        if (!ocrWorker) {
+            progress(gettext('Getting the photo reader ready (first time only, about 10 MB)...'));
+            await loadScript(TESSERACT_URL);
+            ocrWorker = await window.Tesseract.createWorker('eng', 1, {
+                logger: function (m) {
+                    if (m.status === 'recognizing text') {
+                        progress(interpolate(gettext('Reading the photo on your phone... %s%'), [Math.round(m.progress * 100)]));
+                    }
+                },
+            });
+            await ocrWorker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+        }
+        progress(gettext('Reading the photo on your phone...'));
+        const result = await ocrWorker.recognize(canvas, {}, { blocks: true, text: false });
+        const words = [];
+        ((result.data && result.data.blocks) || []).forEach(function (block, b) {
+            (block.paragraphs || []).forEach(function (para, p) {
+                (para.lines || []).forEach(function (line, l) {
+                    (line.words || []).forEach(function (w) {
+                        if (w.text && w.text.trim()) {
+                            words.push({ text: w.text, x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1, line: b + '-' + p + '-' + l });
+                        }
+                    });
+                });
+            });
+        });
+        return words;
+    }
+
+    function openColumnMap(bill, file) {
+        const modal = document.getElementById('columnMapModal');
+        const list = document.getElementById('columnMapList');
+        list.innerHTML = '';
+        bill.columns.forEach(function (col) {
+            const samples = (bill.preview || []).map(function (r) { return r[col.index] || ''; })
+                .filter(Boolean).slice(0, 2).join(', ');
+            const row = document.createElement('div');
+            row.className = 'column-map-row';
+            row.innerHTML = '<div class="cm-head"><b></b><small></small></div><select class="form-control"></select>';
+            row.querySelector('b').textContent = col.text || ('#' + (col.index + 1));
+            row.querySelector('small').textContent = samples ? gettext('e.g.') + ' ' + samples : '';
+            const select = row.querySelector('select');
+            select.dataset.index = col.index;
+            Object.keys(FIELD_LABELS).forEach(function (field) {
+                select.add(new Option(FIELD_LABELS[field], field, false, field === (col.field === 'skip' ? '' : col.field)));
+            });
+            list.appendChild(row);
+        });
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+
+        document.getElementById('columnMapApply').onclick = function () {
+            const mapping = {};
+            list.querySelectorAll('select').forEach(function (select) {
+                if (select.value) mapping[select.dataset.index] = select.value;
+            });
+            const chosen = Object.values(mapping);
+            if (chosen.indexOf('name') === -1 || chosen.indexOf('quantity') === -1) {
+                list.classList.add('cm-error');
+                showScanPanel('error', '<i class="fas fa-circle-exclamation"></i> ' + gettext('Choose which column is the Product name and which is the Quantity.'));
+                return;
+            }
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+            importBill(file, mapping, document.getElementById('columnMapRemember').checked);
+        };
+    }
+
+    function aiButtonHtml() {
+        return BILL_AI_ENABLED && lastUpload
+            ? ' <button type="button" class="ai-add-product bsp-ai">' + gettext('Read with AI instead') + '</button>'
+            : '';
+    }
+
+    function bindAiButton() {
+        const button = billScanPanel.querySelector('.bsp-ai');
+        if (button) button.addEventListener('click', function () { scanBill(lastUpload.file); });
+    }
+
+    async function importBill(file, mapping, remember) {
+        if (currentShopId() === '') {
+            showScanPanel('error', '<i class="fas fa-circle-exclamation"></i> ' + gettext('Choose the retailer first, then upload the bill.'));
+            return;
+        }
+        const progress = function (text) {
+            showScanPanel('busy', '<i class="fas fa-spinner fa-spin"></i> ' + escapeHtml(text));
+        };
+        uploadBillBtn.disabled = true;
+        billFileName.textContent = file.name || '';
+
+        let data = null;
+        try {
+            const body = new FormData();
+            const shop = currentShopId();
+            if (shop) body.append('retailer', shop);
+            if (mapping) {
+                body.append('mapping', JSON.stringify(mapping));
+                if (remember) body.append('remember_columns', '1');
+            }
+
+            if (isPhoto(file)) {
+                // Same photo again (after matching columns): reuse what the phone already read.
+                if (!lastUpload || lastUpload.file !== file || !lastUpload.ocrWords) {
+                    progress(gettext('Opening the photo...'));
+                    const img = await loadImage(file);
+                    const qrText = await readQrOnPhone(img);
+                    const words = await readTextOnPhone(photoCanvas(img, 2400, true), progress);
+                    const upload = await new Promise(function (resolve) {
+                        photoCanvas(img, 2000, false).toBlob(function (blob) { resolve(blob); }, 'image/jpeg', 0.88);
+                    });
+                    lastUpload = { file: file, ocrWords: words, qrText: qrText, upload: upload };
+                }
+                body.append('bill', lastUpload.upload || file, 'bill.jpg');
+                body.append('ocr_words', JSON.stringify(lastUpload.ocrWords));
+                if (lastUpload.qrText) body.append('qr_text', lastUpload.qrText);
+            } else {
+                lastUpload = { file: file };
+                body.append('bill', file, file.name || 'bill');
+            }
+
+            progress(gettext('Reading the bill...'));
+            const response = await fetch(BILL_IMPORT_URL, {
+                method: 'POST',
+                body: body,
+                headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value, 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            data = await response.json().catch(function () { return null; });
+        } catch (error) {
+            data = { success: false, message: error && error.message === 'image'
+                ? gettext('This photo could not be opened. Take the photo again (JPG or PNG).')
+                : error && error.message === 'script'
+                    ? gettext('The photo reader could not be downloaded. Check the internet and try again.')
+                    : gettext('No internet connection. Please try again.') };
+        } finally {
+            uploadBillBtn.disabled = false;
+            billFileInput.value = '';
+        }
+
+        if (!data || !data.success) {
+            showScanPanel('error', '<i class="fas fa-circle-exclamation"></i> ' +
+                escapeHtml((data && data.message) || gettext('The bill could not be read. Please try again.')) + aiButtonHtml());
+            bindAiButton();
+            return;
+        }
+
         const bill = data.bill;
+        if (bill.needs_mapping) {
+            showScanPanel('warn', '<i class="fas fa-table-columns"></i> ' + gettext('Tell us which column is which (only once for this kind of bill).'));
+            openColumnMap(bill, file);
+            return;
+        }
+        showFilledSummary(bill);
+    }
+
+    function showFilledSummary(bill) {
         const report = applyBill(bill);
         const formTotal = getNumber(String((document.getElementById('totalAmount') || {}).textContent || '').replace(/[^0-9.\-]/g, ''));
-        let html = '<div class="bsp-title"><i class="fas fa-wand-magic-sparkles"></i> ' +
-            interpolate(gettext('Filled %s item(s) from the bill.'), [bill.items.length]) + '</div><ul>';
-        if (report.matched) html += '<li class="ok">' + interpolate(gettext('%s matched to your products.'), [report.matched]) + '</li>';
+        const sources = {
+            sheet: gettext('Read from the Excel / CSV file.'),
+            pdf: gettext('Read from the PDF.'),
+            photo: gettext('Read from the photo on your phone.'),
+            ai: gettext('Read by AI.'),
+        };
+        let html = '<div class="bsp-title"><i class="fas fa-file-circle-check"></i> ' +
+            interpolate(gettext('Filled %s item(s) from the bill.'), [bill.items.length]) +
+            ' <small>' + escapeHtml(sources[bill.source] || '') + '</small></div><ul>';
+        if (bill.qr && bill.qr.source === 'einvoice') html += '<li class="ok">' + gettext('E-invoice QR code read: bill number, date and total are exact.') + '</li>';
+        if (report.matched) html += '<li class="ok">' + interpolate(gettext('%s matched to your products.'), [report.matched]) +
+            (report.remembered ? ' ' + interpolate(gettext('(%s remembered from earlier bills)'), [report.remembered]) : '') + '</li>';
         if (report.unmatched) html += '<li class="warn">' + interpolate(gettext('%s need a product: see the yellow notes in the items.'), [report.unmatched]) + '</li>';
+        if (bill.expected_items && bill.expected_items !== bill.items.length) {
+            html += '<li class="warn">' + interpolate(gettext('The QR code on the bill says %s items, but %s were read. Check for missing lines.'), [bill.expected_items, bill.items.length]) + '</li>';
+        }
         report.warnings.forEach(function (w) { html += '<li class="warn">' + w + '</li>'; });
-        if (bill.total_amount) {
+        if (bill.total_amount && bill.items.length) {
             const differs = Math.abs(formTotal - bill.total_amount) > Math.max(1, bill.total_amount * 0.005);
             html += '<li class="' + (differs ? 'warn' : 'ok') + '">' +
                 interpolate(gettext('Bill total %s, this form %s.'), [money(bill.total_amount), money(formTotal)]) +
                 (differs ? ' ' + gettext('Please check quantities, prices and tax.') : '') + '</li>';
         }
+        if (bill.remembered_columns) html += '<li class="info">' + gettext('Used the column matching you saved before.') + '</li>';
+        if (!bill.items.length) html += '<li class="warn">' + gettext('No item lines could be read. Add the items by hand, or try a clearer photo.') + '</li>';
         if (bill.notes) html += '<li class="info">' + gettext('AI note:') + ' ' + escapeHtml(bill.notes) + '</li>';
-        html += '</ul><div class="bsp-foot">' + gettext('AI can misread. Check every line before saving.') + '</div>';
-        showScanPanel(report.unmatched || report.warnings.length ? 'warn' : 'ok', html);
+        html += '</ul><div class="bsp-foot">' +
+            (bill.source === 'photo' ? gettext('Photo reading can mix up letters and numbers. Check batch numbers and expiry dates.') + ' '
+                : '') + gettext('Check every line before saving.') + aiButtonHtml() + '</div>';
+        showScanPanel(report.unmatched || report.warnings.length || (bill.expected_items && bill.expected_items !== bill.items.length) ? 'warn' : 'ok', html);
+        bindAiButton();
     }
 
     // Opening the product pop-up by hand is not for a bill line.
@@ -3420,7 +3733,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (uploadBillBtn && billFileInput) {
         uploadBillBtn.addEventListener('click', function () { billFileInput.click(); });
         billFileInput.addEventListener('change', function () {
-            if (billFileInput.files.length) scanBill(billFileInput.files[0]);
+            if (billFileInput.files.length) importBill(billFileInput.files[0]);
         });
     }
 
