@@ -1057,3 +1057,6 @@ body.auth-body {
     .form-input { height: 50px; }
     .shop-chip { font-size: 12px; padding: 7px 12px; }
 }
+
+.signup-text a.signup-link { color: var(--success); font-weight: 700; text-decoration: none; }
+.signup-text a.signup-link:hover { text-decoration: underline; }

@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/userlogin.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/userlogin.css' %}?v=4">
     <link rel="stylesheet" href="{% static 'css/mobile.css' %}">
 </head>
 <body class="auth-body">
@@ -238,7 +238,7 @@
             </div>
 
             <p class="signup-text">
-                {% translate "New shop?" %} <span>{% translate "Ask the admin to create your account." %}</span>
+                {% translate "New shop?" %} <a class="signup-link" href="{% url 'signup' %}">{% translate "Start your free trial" %}</a>
             </p>
         </div>
 

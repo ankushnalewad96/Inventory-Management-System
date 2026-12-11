@@ -703,3 +703,12 @@ msgstr "आधी सेव्ह केलेली कॉलम जुळव�
 
 msgid "e.g."
 msgstr "उदा."
+
+msgid "Please fill all the fields (GSTIN is optional)."
+msgstr "कृपया सर्व रकाने भरा (GSTIN ऐच्छिक आहे)."
+
+msgid "Please enter a valid 6-digit PIN code."
+msgstr "कृपया योग्य 6 अंकी पिन कोड टाका."
+
+msgid "Please accept the terms to continue."
+msgstr "पुढे जाण्यासाठी कृपया अटी स्वीकारा."

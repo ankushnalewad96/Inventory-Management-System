@@ -1,0 +1,246 @@
+{% load i18n %}{% load static %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "pwa/head.html" %}
+    <title>{% translate "Start your free trial" %} - {{ app_name }}</title>
+    <script src="{% url 'javascript-catalog' %}"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/userlogin.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/signup.css' %}">
+    <link rel="stylesheet" href="{% static 'css/mobile.css' %}">
+</head>
+<body class="auth-body">
+
+<div class="auth-shell">
+
+    <aside class="showcase">
+        <div class="showcase-bg" aria-hidden="true">
+            <span class="orb orb-1"></span>
+            <span class="orb orb-2"></span>
+            <span class="orb orb-3"></span>
+            <span class="grid-overlay"></span>
+        </div>
+        <div class="showcase-inner">
+            <div class="brand">
+                <span class="brand-mark"><i class="fas fa-store"></i></span>
+                <span class="brand-text">
+                    <span class="logo-text">{{ app_name }}</span>
+                    <span class="brand-tag">{% translate "Billing & Stock" %}</span>
+                </span>
+            </div>
+            <div class="showcase-copy">
+                <span class="eyebrow"><i class="fas fa-gift"></i> {% blocktranslate %}{{ trial_days }} days free{% endblocktranslate %}</span>
+                <h1>{% translate "Billing, stock and udhari." %} <span class="gradient-text">{% translate "All in one place." %}</span></h1>
+            </div>
+            <ul class="highlights">
+                <li><i class="fas fa-file-import"></i> {% translate "Upload your distributor's bill: stock updates itself" %}</li>
+                <li><i class="fas fa-boxes-stacked"></i> {% translate "Stock, batches and expiry dates" %}</li>
+                <li><i class="fas fa-receipt"></i> {% translate "GST bills, returns and credit notes" %}</li>
+                <li><i class="fas fa-language"></i> {% translate "English, Hindi and Marathi" %}</li>
+            </ul>
+        </div>
+    </aside>
+
+    <main class="auth-panel">
+        <div class="auth-top">
+            <div class="brand brand-mobile">
+                <span class="brand-mark"><i class="fas fa-store"></i></span>
+                <span class="logo-text">{{ app_name }}</span>
+            </div>
+            <form action="{% url 'set_language' %}" method="post" class="login-language">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <label for="signupLanguage"><i class="fas fa-globe"></i><span class="sr-only">{% translate "Language" %}</span></label>
+                <select id="signupLanguage" name="language" onchange="this.form.submit()">
+                    {% for code, name in LANGUAGES %}
+                        <option value="{{ code }}"{% if code == LANGUAGE_CODE %} selected{% endif %}>{% language code %}{{ name|language_name_local }}{% endlanguage %}</option>
+                    {% endfor %}
+                </select>
+                <i class="fas fa-chevron-down select-caret" aria-hidden="true"></i>
+            </form>
+        </div>
+
+        <div class="auth-card signup-card">
+            <div class="form-header">
+                <span class="hello-badge" aria-hidden="true"><i class="fas fa-rocket"></i></span>
+                <h2>{% translate "Start your free trial" %}</h2>
+                <p>{% blocktranslate %}Create your shop's account in 2 minutes. {{ trial_days }} days free, no card needed.{% endblocktranslate %}</p>
+            </div>
+
+            <div class="alert-stack" id="signupAlert" aria-live="polite"></div>
+
+            <noscript><p class="signup-noscript">{% translate "Please turn on JavaScript to sign up." %}</p></noscript>
+
+            <form id="signupForm" method="POST" action="{% url 'signup' %}" novalidate>
+                {% csrf_token %}
+                <!-- Left empty by people; bots fill it -->
+                <div class="hp-field" aria-hidden="true">
+                    <label for="website">Website</label>
+                    <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                </div>
+
+                <h3 class="signup-section"><i class="fas fa-store"></i> {% translate "Your shop" %}</h3>
+                <div class="signup-grid">
+                    <div class="form-group span-2">
+                        <label class="form-label" for="shop_name">{% translate "Shop name" %}</label>
+                        <input class="form-input plain" type="text" id="shop_name" name="shop_name" maxlength="200" required autocomplete="organization">
+                    </div>
+                    <div class="form-group span-2">
+                        <label class="form-label" for="shop_type">{% translate "Type of shop" %}</label>
+                        <select class="form-input plain" id="shop_type" name="shop_type" required>
+                            <option value="">{% translate "Choose…" %}</option>
+                            {% for value, label in shop_type_choices %}
+                                <option value="{{ value }}">{{ label|tr }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="owner_name">{% translate "Owner name" %}</label>
+                        <input class="form-input plain" type="text" id="owner_name" name="owner_name" maxlength="150" required autocomplete="name">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="mobile">{% translate "Mobile number" %}</label>
+                        <input class="form-input plain" type="tel" id="mobile" name="mobile" maxlength="15" inputmode="numeric" required autocomplete="tel">
+                    </div>
+                    <div class="form-group span-2">
+                        <label class="form-label" for="address">{% translate "Shop address" %}</label>
+                        <input class="form-input plain" type="text" id="address" name="address" required autocomplete="street-address">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="city">{% translate "City" %}</label>
+                        <input class="form-input plain" type="text" id="city" name="city" maxlength="100" required autocomplete="address-level2">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="pincode">{% translate "PIN code" %}</label>
+                        <input class="form-input plain" type="text" id="pincode" name="pincode" maxlength="6" inputmode="numeric" required autocomplete="postal-code">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="state">{% translate "State" %}</label>
+                        <select class="form-input plain" id="state" name="state" required>
+                            <option value="">{% translate "Choose…" %}</option>
+                            {% for value, label in state_choices %}
+                                <option value="{{ value }}"{% if value == "maharashtra" %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="gst_number">{% translate "GSTIN (optional)" %}</label>
+                        <input class="form-input plain" type="text" id="gst_number" name="gst_number" maxlength="15" autocapitalize="characters">
+                    </div>
+                </div>
+
+                <h3 class="signup-section"><i class="fas fa-user-lock"></i> {% translate "Your login" %}</h3>
+                <div class="signup-grid">
+                    <div class="form-group">
+                        <label class="form-label" for="username">{% translate "Username" %}</label>
+                        <input class="form-input plain" type="text" id="username" name="username" maxlength="20" required autocomplete="username" autocapitalize="none" spellcheck="false">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="email">{% translate "Email" %}</label>
+                        <input class="form-input plain" type="email" id="email" name="email" required autocomplete="email">
+                    </div>
+                    <div class="form-group span-2">
+                        <label class="form-label" for="password">{% translate "Password" %}</label>
+                        <input class="form-input plain" type="password" id="password" name="password" required autocomplete="new-password" minlength="8">
+                        <span class="field-help">{% translate "At least 8 characters, not only numbers." %}</span>
+                    </div>
+                </div>
+
+                <label class="terms-check">
+                    <input type="checkbox" id="accept_terms" name="accept_terms" value="1">
+                    <span>{% translate "I agree that my shop's data is stored on this service and that I can be contacted about my account." %}</span>
+                </label>
+
+                <button type="submit" class="btn-login" id="signupBtn">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span class="btn-text">{% translate "Create my shop" %}</span>
+                    <i class="fas fa-arrow-right btn-arrow" aria-hidden="true"></i>
+                </button>
+            </form>
+
+            <p class="signup-text">
+                {% translate "Already have an account?" %} <a href="{% url 'user_login' %}">{% translate "Sign in" %}</a>
+            </p>
+        </div>
+
+        <footer class="auth-footer">© {% now "Y" %} {{ app_name }}</footer>
+    </main>
+</div>
+
+<script>
+(function () {
+    var form = document.getElementById('signupForm');
+    var button = document.getElementById('signupBtn');
+    var alertBox = document.getElementById('signupAlert');
+
+    function showAlert(kind, text) {
+        alertBox.innerHTML = '';
+        var box = document.createElement('div');
+        box.className = 'alert alert-' + kind;
+        box.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+        box.innerHTML = '<span class="alert-icon"><i class="fas ' + (kind === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check') +
+            '"></i></span><div class="alert-body"><span class="alert-text"></span></div>';
+        box.querySelector('.alert-text').textContent = text;
+        alertBox.appendChild(box);
+        alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function markField(name) {
+        form.querySelectorAll('.error').forEach(function (el) { el.classList.remove('error'); });
+        var input = name && form.querySelector('[name="' + name + '"]');
+        if (input) { input.classList.add('error'); input.focus(); }
+    }
+
+    form.querySelectorAll('input, select').forEach(function (el) {
+        el.addEventListener('input', function () { el.classList.remove('error'); });
+    });
+
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        // Quick checks before sending
+        var required = ['shop_name', 'shop_type', 'owner_name', 'mobile', 'address', 'city', 'pincode', 'state', 'username', 'email', 'password'];
+        for (var i = 0; i < required.length; i++) {
+            var el = form.querySelector('[name="' + required[i] + '"]');
+            if (!el.value.trim()) {
+                markField(required[i]);
+                showAlert('error', gettext('Please fill all the fields (GSTIN is optional).'));
+                return;
+            }
+        }
+        if (!/^\d{6}$/.test(form.pincode.value.trim())) { markField('pincode'); showAlert('error', gettext('Please enter a valid 6-digit PIN code.')); return; }
+        if (!document.getElementById('accept_terms').checked) { markField('accept_terms'); showAlert('error', gettext('Please accept the terms to continue.')); return; }
+
+        button.disabled = true;
+        button.classList.add('loading');
+        var data = null;
+        try {
+            var response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            data = await response.json().catch(function () { return null; });
+        } catch (error) {
+            data = { message: gettext('No internet connection. Your details are kept. Please try again.') };
+        }
+        if (data && data.success) {
+            showAlert('success', data.message);
+            setTimeout(function () { window.location.href = data.redirect || '/'; }, 1200);
+            return;
+        }
+        button.disabled = false;
+        button.classList.remove('loading');
+        showAlert('error', (data && data.message) || gettext('Could not save. Your details are kept. Please check and try again.'));
+        markField(data && data.field ? data.field : (data && data.missing_fields ? data.missing_fields[0] : ''));
+    });
+})();
+</script>
+</body>
+</html>

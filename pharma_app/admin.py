@@ -23,18 +23,33 @@ class RetailerAdmin(admin.ModelAdmin):
         "city",
         "state",
         "is_active",
+        "trial_ends_on",
+        "paid_until",
+        "access_status",
     )
 
     list_filter = (
         "shop_type",
         "is_active",
+        ("trial_ends_on", admin.EmptyFieldListFilter),
+        "paid_until",
     )
+
+    # To let a shop keep using the app, set "Paid until" to the last day of its plan.
+    list_editable = ("paid_until",)
 
     search_fields = (
         "shop_name",
         "owner_name",
         "mobile",
     )
+
+    @admin.display(description="Access")
+    def access_status(self, obj):
+        state = obj.access_state
+        if state in ("trial", "paid"):
+            return f"{state} ({obj.access_days_left} days left)"
+        return state
 
 
 @admin.register(Supplier)

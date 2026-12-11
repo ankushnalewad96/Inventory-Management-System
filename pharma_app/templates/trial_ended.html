@@ -1,0 +1,52 @@
+{% load i18n %}{% load static %}{% get_current_language as LANGUAGE_CODE %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "pwa/head.html" %}
+    <title>{% translate "Your free trial has ended" %} - {{ app_name }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/userlogin.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/signup.css' %}">
+</head>
+<body class="auth-body">
+<div class="ended-shell">
+    <main class="ended-main">
+        <div class="ended-brand">
+            <span class="brand-mark"><i class="fas fa-store"></i></span>
+            <span>{{ app_name }}</span>
+        </div>
+
+        <div class="auth-card ended-card">
+            <div class="form-header">
+                <span class="hello-badge" aria-hidden="true"><i class="fas fa-hourglass-end"></i></span>
+                <h2>{% translate "Your free trial has ended" %}</h2>
+                <p>{% blocktranslate with shop=retailer.shop_name %}Thank you for trying {{ app_name }} at {{ shop }}. To keep billing and managing stock, please contact us to start your plan.{% endblocktranslate %}</p>
+            </div>
+
+            <p class="ended-note"><i class="fas fa-shield-halved"></i> {% translate "Your shop's data is safe. Nothing has been deleted." %}</p>
+
+            <div class="ended-actions">
+                {% if whatsapp_url %}
+                    <a class="btn-whatsapp" href="{{ whatsapp_url }}" target="_blank" rel="noopener">
+                        <i class="fab fa-whatsapp"></i> {% translate "Continue on WhatsApp" %}
+                    </a>
+                {% endif %}
+                <a class="btn-secondary-link" href="{% url 'user_logout' %}">
+                    <i class="fas fa-arrow-right-from-bracket"></i> {% translate "Logout" %}
+                </a>
+            </div>
+            {% if not whatsapp_url %}
+                <p class="ended-note">{% translate "Please contact the person who gave you this app." %}</p>
+            {% endif %}
+        </div>
+
+        <footer class="auth-footer">© {% now "Y" %} {{ app_name }}</footer>
+    </main>
+</div>
+</body>
+</html>

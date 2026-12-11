@@ -8,6 +8,7 @@ from . import (
     quotation_views,
     return_views,
     shop_service_views,
+    signup_views,
     supplier_product_views,
     views,
 )
@@ -24,6 +25,8 @@ urlpatterns = [
     #User Authentication URLs
     path('user-login/', views._login, name="user_login"),
     path('retailer-register/', views.retailer_register, name="retailer_register"),
+    path('signup/', signup_views.signup, name="signup"),
+    path('trial-ended/', signup_views.trial_ended, name="trial_ended"),
     path('logout/', views.user_logout, name='user_logout'),
 
     #Products URLs

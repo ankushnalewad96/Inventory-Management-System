@@ -90,6 +90,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     # Hides switched-off shop types and signs out their owners.
     'pharma_app.shop_services.ShopServiceMiddleware',
+    # Shops whose free trial / paid period is over see the "trial ended" page.
+    'pharma_app.signup_views.TrialAccessMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -107,6 +109,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'pharma_app.context_processors.shop_features',
                 'pharma_app.context_processors.app_branding',
+                'pharma_app.context_processors.shop_trial',
             ],
         },
     },
@@ -260,3 +263,8 @@ LOGGING = {
         },
     },
 }
+
+
+# Self sign-up: free trial length, and the WhatsApp number shops contact to continue.
+TRIAL_DAYS = int(os.environ.get("DUKAANPRO_TRIAL_DAYS", "30"))
+SUPPORT_WHATSAPP = os.environ.get("DUKAANPRO_SUPPORT_WHATSAPP", "")

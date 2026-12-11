@@ -6222,3 +6222,119 @@ class PurchaseBillImportTests(BaseTestData):
     def test_needs_login(self):
         self.client.logout()
         self.assertEqual(self.post(self.CSV).status_code, 302)
+
+
+class SignupTrialTests(BaseTestData):
+    """Self sign-up gives a free trial; when it ends the shop sees the trial-ended page."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()   # sign-up limit per IP
+
+    def _form(self, **overrides):
+        from .shop_services import active_shop_type_choices
+
+        data = {
+            "shop_name": "New Kirana", "shop_type": active_shop_type_choices()[0][0],
+            "owner_name": "Ravi Patil", "mobile": "98765 43210", "address": "2 Station Road",
+            "city": "Nashik", "pincode": "422001", "state": "maharashtra", "gst_number": "",
+            "username": "newkirana", "email": "ravi@example.com", "password": "Strong-pass-2026",
+            "accept_terms": "1", "website": "",
+        }
+        data.update(overrides)
+        return data
+
+    def _post(self, **overrides):
+        return self.client.post(reverse("signup"), self._form(**overrides), HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+
+    def test_signup_page_open_to_everyone(self):
+        response = self.client.get(reverse("signup"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="shop_name"')
+        self.assertContains(response, 'name="website"')   # honeypot
+
+    def test_login_page_links_to_signup(self):
+        self.assertContains(self.client.get(reverse("user_login")), reverse("signup"))
+
+    def test_signup_creates_shop_with_trial_and_signs_in(self):
+        from django.conf import settings
+
+        response = self._post()
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(response.json()["success"])
+        retailer = Retailer.all_objects.get(user__username="newkirana")
+        self.assertEqual(retailer.trial_ends_on, timezone.localdate() + timedelta(days=settings.TRIAL_DAYS))
+        self.assertIsNone(retailer.paid_until)
+        self.assertEqual(retailer.access_state, "trial")
+        self.assertEqual(retailer.mobile, "9876543210")
+        # Signed in: the dashboard opens and shows the trial banner
+        dashboard = self.client.get(reverse("dashboard"))
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertContains(dashboard, "trial-banner")
+
+    def test_bad_data_keeps_no_account(self):
+        response = self._post(pincode="12")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["field"], "pincode")
+        response = self._post(username="shopa")   # taken
+        self.assertEqual(response.status_code, 409)
+        response = self._post(accept_terms="")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Retailer.all_objects.filter(shop_name="New Kirana").exists())
+
+    def test_honeypot_and_non_ajax_rejected(self):
+        self.assertEqual(self._post(website="http://spam").status_code, 400)
+        response = self.client.post(reverse("signup"), self._form())
+        self.assertRedirects(response, reverse("signup"), fetch_redirect_response=False)
+        self.assertFalse(Retailer.all_objects.filter(shop_name="New Kirana").exists())
+
+    def test_signups_limited_per_connection(self):
+        for i in range(5):
+            response = self._post(username=f"shop{i}x", email=f"s{i}@example.com")
+            self.assertEqual(response.status_code, 200, response.content)
+            self.client.logout()
+        self.assertEqual(self._post(username="shop9x", email="s9@example.com").status_code, 429)
+
+    def test_signed_in_user_sent_to_dashboard(self):
+        self.client.login(username="shopa", password=self.password)
+        self.assertRedirects(self.client.get(reverse("signup")), reverse("dashboard"), fetch_redirect_response=False)
+
+    def test_expired_trial_locked_until_admin_extends(self):
+        today = timezone.localdate()
+        Retailer.all_objects.filter(pk=self.retailer_a.pk).update(trial_ends_on=today - timedelta(days=1))
+        self.client.login(username="shopa", password=self.password)
+
+        self.assertRedirects(self.client.get(reverse("dashboard")), reverse("trial_ended"), fetch_redirect_response=False)
+        ajax = self.client.get(reverse("dashboard"), HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(ajax.status_code, 402)
+        page = self.client.get(reverse("trial_ended"))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, reverse("user_logout"))
+        # Data is not touched
+        self.assertTrue(Product.objects.filter(pk=self.product_a.pk).exists())
+
+        # Admin sets "paid until": access is back at once
+        Retailer.all_objects.filter(pk=self.retailer_a.pk).update(paid_until=today + timedelta(days=30))
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)
+        self.assertRedirects(self.client.get(reverse("trial_ended")), reverse("dashboard"), fetch_redirect_response=False)
+
+    def test_admin_created_shops_and_admin_never_limited(self):
+        self.client.login(username="shopa", password=self.password)
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "trial-banner")
+        self.client.logout()
+        self.client.login(username="admin", password=self.password)
+        self.assertNotEqual(self.client.get(reverse("dashboard")).status_code, 302)
+
+    def test_access_state(self):
+        today = timezone.localdate()
+        retailer = Retailer(trial_ends_on=None, paid_until=None)
+        self.assertEqual(retailer.access_state, "unlimited")
+        retailer.trial_ends_on = today
+        self.assertEqual((retailer.access_state, retailer.access_days_left), ("trial", 0))
+        retailer.trial_ends_on = today - timedelta(days=3)
+        self.assertEqual(retailer.access_state, "expired")
+        retailer.paid_until = today + timedelta(days=10)
+        self.assertEqual((retailer.access_state, retailer.access_days_left), ("paid", 10))

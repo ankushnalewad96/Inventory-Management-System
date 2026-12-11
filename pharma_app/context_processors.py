@@ -66,3 +66,26 @@ def shop_features(request):
 
     setattr(request, _CACHE_ATTR, context)
     return context
+
+
+def shop_trial(request):
+    """
+    trial_days_left / trial_ends_on for the banner of shops on a free trial
+    (nothing for the admin, admin-created shops and paid shops).
+    """
+
+    user = getattr(request, "user", None)
+    if user is None or not user.is_authenticated or user.is_superuser:
+        return {}
+    cached = getattr(request, "_shop_trial_context", None)
+    if cached is not None:
+        return cached
+
+    from .models import Retailer  # avoid importing models at settings load
+
+    retailer = Retailer.all_objects.filter(user=user).only("trial_ends_on", "paid_until").first()
+    context = {}
+    if retailer is not None and retailer.access_state == "trial":
+        context = {"trial_days_left": retailer.access_days_left, "trial_ends_on": retailer.access_until}
+    request._shop_trial_context = context
+    return context

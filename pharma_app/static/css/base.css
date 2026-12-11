@@ -943,3 +943,21 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .page-body { min-width: 0; }
 .page-body img, .page-body svg, .page-body video { max-width: 100%; }
 .page-body select, .page-body input, .page-body textarea { max-width: 100%; }
+
+/* Free-trial reminder under the top bar (shops on a trial only) */
+.trial-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 20px 0;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+.trial-banner small { font-weight: 500; opacity: 0.8; }
+.trial-banner-soon { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+@media (max-width: 768px) { .trial-banner { margin: 8px 10px 0; font-size: 13px; } }

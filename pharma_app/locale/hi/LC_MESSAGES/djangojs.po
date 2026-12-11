@@ -703,3 +703,12 @@ msgstr "पहले सेव की गई कॉलम मिलान का
 
 msgid "e.g."
 msgstr "जैसे"
+
+msgid "Please fill all the fields (GSTIN is optional)."
+msgstr "कृपया सभी फ़ील्ड भरें (GSTIN वैकल्पिक है)।"
+
+msgid "Please enter a valid 6-digit PIN code."
+msgstr "कृपया सही 6 अंकों का पिन कोड डालें।"
+
+msgid "Please accept the terms to continue."
+msgstr "आगे बढ़ने के लिए कृपया शर्तें स्वीकार करें।"

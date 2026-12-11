@@ -243,6 +243,17 @@
             </div>
         </header>
 
+        {% if trial_days_left is not None %}
+        <div class="trial-banner{% if trial_days_left <= 7 %} trial-banner-soon{% endif %}" role="status">
+            <i class="fas fa-gift" aria-hidden="true"></i>
+            <span>
+                {% if trial_days_left == 0 %}{% translate "Your free trial ends today." %}
+                {% else %}{% blocktranslate count days=trial_days_left %}Free trial: {{ days }} day left{% plural %}Free trial: {{ days }} days left{% endblocktranslate %}{% endif %}
+                <small>({% translate "until" %} {{ trial_ends_on|date:"d M Y" }})</small>
+            </span>
+        </div>
+        {% endif %}
+
         {# Messages float as toasts so they never push the page around #}
         {% if messages %}
         <div class="messages-container" role="status" aria-live="polite">

@@ -94,11 +94,43 @@ class Retailer(models.Model):
 
     is_active = models.BooleanField(default=True)
 
+    # Subscription (shops that signed up themselves). Both empty = created by
+    # the admin, no time limit. Access lasts until the later of the two dates.
+    trial_ends_on = models.DateField(null=True, blank=True)
+    paid_until = models.DateField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.shop_name
+
+    @property
+    def access_until(self):
+        """Last day the shop can use the app (None = no limit)."""
+        days = [d for d in (self.trial_ends_on, self.paid_until) if d]
+        return max(days) if days else None
+
+    @property
+    def access_state(self):
+        """'unlimited', 'trial', 'paid' or 'expired'."""
+        from django.utils import timezone
+
+        until = self.access_until
+        if until is None:
+            return "unlimited"
+        if until < timezone.localdate():
+            return "expired"
+        if self.paid_until and self.paid_until >= timezone.localdate():
+            return "paid"
+        return "trial"
+
+    @property
+    def access_days_left(self):
+        from django.utils import timezone
+
+        until = self.access_until
+        return None if until is None else (until - timezone.localdate()).days
 
     @property
     def features(self):

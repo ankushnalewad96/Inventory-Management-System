@@ -1,0 +1,81 @@
+/* Sign-up page: reuses the login page layout (userlogin.css) with a wider, two-column form. */
+
+.signup-card { max-width: 560px; }
+
+.signup-section {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.signup-section:first-of-type { margin-top: 4px; }
+.signup-section i { color: var(--success); }
+
+.signup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+}
+.signup-grid .span-2 { grid-column: span 2; }
+.signup-grid .form-group { margin-bottom: 12px; }
+
+/* No icons in these fields, so no left padding for one */
+.form-input.plain { padding-left: 14px; height: 46px; font-size: 15px; }
+select.form-input.plain { appearance: auto; padding-right: 10px; }
+
+.field-help { display: block; margin-top: 5px; font-size: 12px; color: var(--muted); }
+
+.terms-check {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 8px 0 16px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
+    cursor: pointer;
+}
+.terms-check input { margin-top: 2px; width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--success); }
+.terms-check input.error { outline: 2px solid var(--error); outline-offset: 2px; }
+
+.signup-text a, .signup-link { color: var(--success); font-weight: 700; text-decoration: none; }
+.signup-text a:hover { text-decoration: underline; }
+
+.signup-noscript { padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: var(--error); font-size: 14px; }
+
+/* Honeypot: off-screen for people, still in the form for bots */
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+@media (max-width: 560px) {
+    .signup-grid { grid-template-columns: 1fr; }
+    .signup-grid .span-2 { grid-column: auto; }
+    .form-input.plain { height: 48px; font-size: 16px; } /* 16px stops phones zooming in */
+}
+
+/* ---------- "trial ended" page ---------- */
+.ended-card { text-align: center; }
+.ended-card .hello-badge { background: #fef3c7; color: #b45309; }
+.ended-actions { display: grid; gap: 10px; margin-top: 20px; }
+.btn-whatsapp {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    height: 50px; border-radius: 12px; background: #16a34a; color: #fff;
+    font-weight: 700; text-decoration: none;
+}
+.btn-whatsapp:hover { background: #15803d; }
+.btn-secondary-link {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    height: 46px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: transparent; color: var(--text-2); font: inherit; font-weight: 600; cursor: pointer; width: 100%;
+}
+.ended-note { margin-top: 14px; font-size: 13px; color: var(--muted); }
+.ended-shell { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.ended-main { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; }
+.ended-main .auth-card { width: 100%; margin: 0; animation: none; opacity: 1; transform: none; }
+.ended-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; font-size: 20px; font-weight: 800; color: var(--text); }
+.ended-brand .brand-mark { width: 40px; height: 40px; font-size: 18px; }
+.btn-secondary-link { text-decoration: none; }

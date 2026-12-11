@@ -4097,3 +4097,104 @@ msgstr "विक्री किंमत"
 
 msgid "Purchase price"
 msgstr "खरेदी किंमत"
+
+msgid "Your free trial ends today."
+msgstr "तुमची मोफत ट्रायल आज संपत आहे."
+
+msgid "until"
+msgstr "पर्यंत"
+
+msgid "Free trial: %(days)s day left"
+msgid_plural "Free trial: %(days)s days left"
+msgstr[0] "मोफत ट्रायल: %(days)s दिवस बाकी"
+msgstr[1] "मोफत ट्रायल: %(days)s दिवस बाकी"
+
+msgid "Start your free trial"
+msgstr "तुमची मोफत ट्रायल सुरू करा"
+
+msgid "Upload your distributor's bill: stock updates itself"
+msgstr "डिस्ट्रिब्युटरचे बिल अपलोड करा: स्टॉक आपोआप अपडेट होईल"
+
+msgid "Please turn on JavaScript to sign up."
+msgstr "साइन अप करण्यासाठी कृपया JavaScript चालू करा."
+
+msgid "Your shop"
+msgstr "तुमचे दुकान"
+
+msgid "Shop name"
+msgstr "दुकानाचे नाव"
+
+msgid "Type of shop"
+msgstr "दुकानाचा प्रकार"
+
+msgid "Choose…"
+msgstr "निवडा…"
+
+msgid "Owner name"
+msgstr "मालकाचे नाव"
+
+msgid "Mobile number"
+msgstr "मोबाइल नंबर"
+
+msgid "Shop address"
+msgstr "दुकानाचा पत्ता"
+
+msgid "PIN code"
+msgstr "पिन कोड"
+
+msgid "GSTIN (optional)"
+msgstr "GSTIN (ऐच्छिक)"
+
+msgid "Your login"
+msgstr "तुमचे लॉगिन"
+
+msgid "At least 8 characters, not only numbers."
+msgstr "किमान 8 अक्षरे, फक्त अंक नको."
+
+msgid "I agree that my shop's data is stored on this service and that I can be contacted about my account."
+msgstr "माझ्या दुकानाचा डेटा या सेवेवर ठेवला जाईल आणि माझ्या खात्याबद्दल माझ्याशी संपर्क केला जाऊ शकतो, याला मी सहमत आहे."
+
+msgid "Create my shop"
+msgstr "माझे दुकान तयार करा"
+
+msgid "Already have an account?"
+msgstr "आधीच खाते आहे?"
+
+msgid "%(trial_days)s days free"
+msgstr "%(trial_days)s दिवस मोफत"
+
+msgid "Create your shop's account in 2 minutes. %(trial_days)s days free, no card needed."
+msgstr "2 मिनिटांत तुमच्या दुकानाचे खाते तयार करा. %(trial_days)s दिवस मोफत, कार्डची गरज नाही."
+
+msgid "Your free trial has ended"
+msgstr "तुमची मोफत ट्रायल संपली आहे"
+
+msgid "Your shop's data is safe. Nothing has been deleted."
+msgstr "तुमच्या दुकानाचा डेटा सुरक्षित आहे. काहीही डिलीट झालेले नाही."
+
+msgid "Continue on WhatsApp"
+msgstr "WhatsApp वर पुढे जा"
+
+msgid "Please contact the person who gave you this app."
+msgstr "ज्यांनी तुम्हाला हे ॲप दिले त्यांच्याशी कृपया संपर्क करा."
+
+msgid "Thank you for trying %(app_name)s at %(shop)s. To keep billing and managing stock, please contact us to start your plan."
+msgstr "%(shop)s मध्ये %(app_name)s वापरून पाहिल्याबद्दल धन्यवाद. बिलिंग आणि स्टॉक चालू ठेवण्यासाठी तुमचा प्लॅन सुरू करायला आमच्याशी संपर्क करा."
+
+msgid "Hello, I want to continue using %(app)s for my shop %(shop)s (username %(user)s)."
+msgstr "नमस्कार, मला माझ्या %(shop)s दुकानासाठी %(app)s वापरणे चालू ठेवायचे आहे (युजरनेम %(user)s)."
+
+msgid "Please try again."
+msgstr "कृपया पुन्हा प्रयत्न करा."
+
+msgid "Too many sign-ups from this connection. Please try again in an hour."
+msgstr "या कनेक्शनवरून खूप साइन-अप झाले आहेत. कृपया एका तासाने पुन्हा प्रयत्न करा."
+
+msgid "Please accept the terms to continue."
+msgstr "पुढे जाण्यासाठी कृपया अटी स्वीकारा."
+
+msgid "Welcome! Your free trial runs until %(date)s."
+msgstr "स्वागत आहे! तुमची मोफत ट्रायल %(date)s पर्यंत चालेल."
+
+msgid "Your free trial has ended. Please contact us to continue."
+msgstr "तुमची मोफत ट्रायल संपली आहे. पुढे चालू ठेवण्यासाठी कृपया आमच्याशी संपर्क करा."
