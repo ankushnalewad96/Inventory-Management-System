@@ -1722,14 +1722,126 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // ===== Offline billing (jss/offline_sales.js) =====
+    // Every bill has its own id, so the server saves it once even if it is
+    // sent twice (connection lost mid-save, or saved offline and sent later).
+    var billId = window.DukaanOffline ? window.DukaanOffline.newBillId() : '';
+    if (billId) addHiddenInput('offline_id', billId);
+
+    // The saved copy of this page (opened with no internet) may be from an
+    // earlier day: show today's date. (The server uses the day the bill was made.)
+    (function () {
+        var dateInput = document.getElementById('invoice_date');
+        if (!dateInput) return;
+        var d = new Date();
+        var today = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+        if (dateInput.value !== today) dateInput.value = today;
+    })();
+
+    function cookieCsrf() {
+        var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    function moneyOf(id) {
+        var el = document.getElementById(id);
+        return el ? (parseFloat(el.textContent.replace(/[^0-9.\-]/g, '')) || 0) : 0;
+    }
+
+    // What the printed offline bill shows.
+    function billSummary() {
+        var rows = saleItemsBody ? saleItemsBody.querySelectorAll('tr') : [];
+        var items = [];
+        for (var i = 0; i < rows.length; i++) {
+            var select = rows[i].querySelector('.product-select');
+            if (!select || !select.value) continue;
+            var option = select.options[select.selectedIndex];
+            var unitEl = rows[i].querySelector('.unit-display');
+            var amountEl = rows[i].querySelector('.row-amount');
+            items.push({
+                product: select.value,
+                name: (option ? option.textContent : '').split('  \u00B7  ')[0].trim(),
+                qty: (rows[i].querySelector('.qty-input') || {}).value || '',
+                unit: unitEl ? unitEl.value : '',
+                rate: parseFloat((rows[i].querySelector('.selling-price-input') || {}).value) || 0,
+                amount: amountEl ? (parseFloat(amountEl.textContent) || 0) : 0
+            });
+        }
+        var customerOption = customerSelect && customerSelect.selectedIndex >= 0 ? customerSelect.options[customerSelect.selectedIndex] : null;
+        var total = moneyOf('summaryGrandTotal');
+        var paid = paidAmountInput ? (parseFloat(paidAmountInput.value) || 0) : 0;
+        return {
+            customer: customerOption ? customerOption.textContent.trim() : '',
+            items: items,
+            subtotal: moneyOf('summarySubtotal'),
+            discount: moneyOf('summaryDiscount'),
+            gst: moneyOf('summaryGST'),
+            total: total,
+            paid: paid,
+            due: Math.max(0, total - paid)
+        };
+    }
+
+    function saveOffline(button) {
+        if (!window.DukaanOffline) {
+            setSaving(false);
+            showToastMessage(gettext('No connection to the server. Your bill is still here; please try again.'), 'error', 9000);
+            return;
+        }
+        var data = new FormData(saleForm);
+        data.delete('quotation');   // quotations are converted online only
+        window.DukaanOffline.queueSale(data, billSummary()).then(function (rec) {
+            setSaving(false);
+            window.DukaanOffline.showReceipt(rec, {
+                title: gettext('Saved on this device. It will be sent when the internet is back.'),
+                newBill: true,
+                print: button === btnSavePrint
+            });
+        }).catch(function () {
+            setSaving(false);
+            showToastMessage(gettext('This bill could not be saved on the device. Please try again.'), 'error', 9000);
+        });
+    }
+
+    // Stock shown on this page minus bills still waiting on this device.
+    if (window.DukaanOffline) {
+        window.DukaanOffline.list().then(function (bills) {
+            var used = {};
+            bills.forEach(function (bill) {
+                var rows = {};
+                bill.fields.forEach(function (pair) {
+                    var m = /^items\[(\d+)\]\[(product|quantity)\]$/.exec(pair[0]);
+                    if (m) { rows[m[1]] = rows[m[1]] || {}; rows[m[1]][m[2]] = pair[1]; }
+                });
+                Object.keys(rows).forEach(function (k) {
+                    var r = rows[k];
+                    if (r.product) used[r.product] = (used[r.product] || 0) + (parseFloat(r.quantity) || 0);
+                });
+            });
+            productsData.forEach(function (p) {
+                if (used[p.id]) p.stock = String(Math.max(0, (parseFloat(p.stock) || 0) - used[p.id]));
+                var rx = pharmacyData[String(p.id)];
+                if (used[p.id] && rx && rx.stock !== undefined) rx.stock = Math.max(0, (parseFloat(rx.stock) || 0) - used[p.id]);
+            });
+        }).catch(function () { /* storage blocked */ });
+    }
+
     function submitSale(button) {
         if (savingSale) return;
         if (button !== btnSavePrint) button = btnSaveSale;
 
         var data = new FormData(saleForm);
         data.set('action', (button && button.value) || 'save');
+        // A page opened from the saved copy may carry an old form token.
+        var token = cookieCsrf();
+        if (token) data.set('csrfmiddlewaretoken', token);
 
         setSaving(true, button);
+
+        if (!navigator.onLine) {
+            saveOffline(button);
+            return;
+        }
 
         // getAttribute: the Save buttons are named "action", which hides
         // saleForm.action in JavaScript.
@@ -1754,8 +1866,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 showToastMessage(result.error || gettext('Could not save the sale. Please try again.'), 'error', 9000);
             })
             .catch(function () {
-                setSaving(false);
-                showToastMessage(gettext('No connection to the server. Your bill is still here; please try again.'), 'error', 9000);
+                // No internet: keep the bill on this device and send it later.
+                saveOffline(button);
             });
     }
 

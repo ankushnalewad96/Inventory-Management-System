@@ -721,3 +721,98 @@ msgstr "यह PDF एक स्कैन की हुई तस्वीर �
 
 msgid "This PDF could not be opened. Take a photo of the bill instead."
 msgstr "यह PDF खुल नहीं सका। इसकी जगह बिल की फ़ोटो लें।"
+
+msgid "Saved on this device. It will be sent when the internet is back."
+msgstr "इस डिवाइस पर सेव हो गया। इंटरनेट आने पर भेज दिया जाएगा।"
+
+msgid "This bill could not be saved on the device. Please try again."
+msgstr "यह बिल डिवाइस पर सेव नहीं हो सका। कृपया फिर से कोशिश करें।"
+
+msgid "The server did not accept this bill."
+msgstr "सर्वर ने यह बिल स्वीकार नहीं किया।"
+
+msgid "Bill made offline"
+msgstr "ऑफ़लाइन बना बिल"
+
+msgid "Bill number is given when the internet is back."
+msgstr "बिल नंबर इंटरनेट आने पर मिलेगा।"
+
+msgid "Customer"
+msgstr "ग्राहक"
+
+msgid "Item"
+msgstr "सामान"
+
+msgid "Qty"
+msgstr "मात्रा"
+
+msgid "Rate"
+msgstr "दर"
+
+msgid "Subtotal"
+msgstr "उप-योग"
+
+msgid "Discount"
+msgstr "छूट"
+
+msgid "Total"
+msgstr "कुल"
+
+msgid "Due"
+msgstr "बाकी"
+
+msgid "Print"
+msgstr "प्रिंट"
+
+msgid "New bill"
+msgstr "नया बिल"
+
+msgid "Offline"
+msgstr "ऑफ़लाइन"
+
+msgid "Sending..."
+msgstr "भेजा जा रहा है..."
+
+msgid "Will be sent when the internet is back."
+msgstr "इंटरनेट आने पर भेजा जाएगा।"
+
+msgid "View / print"
+msgstr "देखें / प्रिंट"
+
+msgid "Send again"
+msgstr "फिर से भेजें"
+
+msgid "Delete"
+msgstr "हटाएँ"
+
+msgid "Bills made offline"
+msgstr "ऑफ़लाइन बने बिल"
+
+msgid "All offline bills have been sent."
+msgstr "सभी ऑफ़लाइन बिल भेज दिए गए हैं।"
+
+msgid "Bills that need attention were not accepted by the server, usually because the stock ran out. Add the stock (purchase), then tap Send again."
+msgstr "जिन बिलों पर ध्यान देना है, उन्हें सर्वर ने स्वीकार नहीं किया, आमतौर पर स्टॉक खत्म होने की वजह से। स्टॉक जोड़ें (खरीद), फिर 'फिर से भेजें' दबाएँ।"
+
+msgid "Tap again to delete"
+msgstr "हटाने के लिए फिर से दबाएँ"
+
+msgid "%s offline bill saved: %s"
+msgid_plural "%s offline bills saved: %s"
+msgstr[0] "%s ऑफ़लाइन बिल सेव हुआ: %s"
+msgstr[1] "%s ऑफ़लाइन बिल सेव हुए: %s"
+
+msgid "%s offline bill needs attention. Tap the offline badge."
+msgid_plural "%s offline bills need attention. Tap the offline badge."
+msgstr[0] "%s ऑफ़लाइन बिल पर ध्यान दें। ऑफ़लाइन बैज दबाएँ।"
+msgstr[1] "%s ऑफ़लाइन बिलों पर ध्यान दें। ऑफ़लाइन बैज दबाएँ।"
+
+msgid "%s bill waiting"
+msgid_plural "%s bills waiting"
+msgstr[0] "%s बिल बाकी"
+msgstr[1] "%s बिल बाकी"
+
+msgid "%s needs attention"
+msgid_plural "%s need attention"
+msgstr[0] "%s पर ध्यान दें"
+msgstr[1] "%s पर ध्यान दें"

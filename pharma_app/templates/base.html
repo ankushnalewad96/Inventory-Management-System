@@ -22,6 +22,11 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/error_message.css' %}">
+    <link rel="stylesheet" href="{% static 'css/offline.css' %}">
+    {% if request.user.is_authenticated %}
+    {# Offline billing (jss/offline_sales.js): whose bills, which shop, where to send them #}
+    <meta name="dukaan-offline" data-user="{{ request.user.pk }}" data-shop="{{ request.user.retailer.shop_name|default:'' }}" data-sale-url="{% url 'sale_create' %}">
+    {% endif %}
 
     {% block css %}
 
@@ -300,6 +305,7 @@
     </nav>
     {% endwith %}
     <script src="{% static 'jss/mobile.js' %}"></script>
+    <script src="{% static 'jss/offline_sales.js' %}"></script>
 
     {% block js %}
 

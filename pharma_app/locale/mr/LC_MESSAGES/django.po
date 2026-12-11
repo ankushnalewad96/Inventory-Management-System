@@ -4198,3 +4198,27 @@ msgstr "स्वागत आहे! तुमची मोफत ट्रा�
 
 msgid "Your free trial has ended. Please contact us to continue."
 msgstr "तुमची मोफत ट्रायल संपली आहे. पुढे चालू ठेवण्यासाठी कृपया आमच्याशी संपर्क करा."
+
+msgid "No internet"
+msgstr "इंटरनेट नाही"
+
+msgid "No internet connection"
+msgstr "इंटरनेट कनेक्शन नाही"
+
+msgid "Check your mobile data or Wi-Fi, then try again."
+msgstr "तुमचा मोबाइल डेटा किंवा Wi-Fi तपासा, मग पुन्हा प्रयत्न करा."
+
+msgid "Try again"
+msgstr "पुन्हा प्रयत्न करा"
+
+msgid "You can still make sales bills. They are sent when the internet is back."
+msgstr "तुम्ही तरीही विक्रीची बिले बनवू शकता. इंटरनेट आल्यावर ती पाठवली जातील."
+
+msgid "Make a sale"
+msgstr "विक्री करा"
+
+msgid "This offline bill could not be read. Please make it again."
+msgstr "हे ऑफलाइन बिल वाचता आले नाही. कृपया ते पुन्हा बनवा."
+
+msgid "This offline bill is more than %(days)s days old and cannot be saved. Please make it again."
+msgstr "हे ऑफलाइन बिल %(days)s दिवसांपेक्षा जुने आहे आणि सेव्ह होऊ शकत नाही. कृपया ते पुन्हा बनवा."

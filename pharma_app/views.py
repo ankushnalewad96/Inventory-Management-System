@@ -5476,6 +5476,56 @@ def calculate_sale_totals(items):
     }
 
 
+OFFLINE_ID_RE = re.compile(r"^[A-Za-z0-9-]{8,40}$")
+OFFLINE_MAX_AGE_DAYS = 30
+
+
+def _offline_sale_details(request):
+    """
+    (offline_id, bill date, offline_sync).
+
+    offline_id: the page's id for the bill (None for old pages / API posts).
+    For a bill made with no internet (offline_sync=1) the date is the day
+    it was made: not in the future, at most OFFLINE_MAX_AGE_DAYS old.
+    Other bills: date None (today).
+    """
+
+    offline_id = (request.POST.get("offline_id") or "").strip() or None
+    offline_sync = request.POST.get("offline_sync") == "1"
+    if offline_id and not OFFLINE_ID_RE.match(offline_id):
+        raise ValidationError(gettext("This offline bill could not be read. Please make it again."))
+    if not offline_sync:
+        return offline_id, None, False
+    if not offline_id:
+        raise ValidationError(gettext("This offline bill could not be read. Please make it again."))
+
+    made_on = None
+    raw = (request.POST.get("offline_date") or "").strip()
+    try:
+        made_on = date.fromisoformat(raw) if raw else None
+    except ValueError:
+        made_on = None
+    today = date.today()
+    if made_on is None or made_on > today:
+        made_on = today
+    if (today - made_on).days > OFFLINE_MAX_AGE_DAYS:
+        raise ValidationError(gettext(
+            "This offline bill is more than %(days)s days old and cannot be saved. Please make it again."
+        ) % {"days": OFFLINE_MAX_AGE_DAYS})
+    return offline_id, made_on, True
+
+
+def _offline_sale_reply(sale, duplicate=False):
+    return {
+        "success": True,
+        "offline": True,
+        "duplicate": duplicate,
+        "sale_id": sale.id,
+        "invoice_number": sale.invoice_number,
+        "invoice_url": reverse("sale_invoice", args=[sale.id]),
+    }
+
+
 def _sale_error(request, message, status=400):
     """
     A sale could not be saved. The page (background save) gets the
@@ -5688,6 +5738,26 @@ def sales_create(request):
         sale_features = get_features(retailer)
 
         # ======================================================
+        # 0. BILL MADE WITH NO INTERNET (sent later by the device)
+        # ======================================================
+
+        # offline_id: the page's own id for this bill (every bill has one), so
+        # a bill sent twice is saved once. offline_sync: the bill was made with
+        # no internet and is being sent later by the device.
+        offline_id, offline_date, offline_sync = _offline_sale_details(request)
+
+        if offline_id:
+            already = Sale.objects.filter(retailer=retailer, offline_id=offline_id).first()
+            if already is not None:
+                # Sent before (the connection dropped before the answer came back).
+                logger.info("Sale %s sent again (offline_id=%s); kept once.", already.invoice_number, offline_id)
+                if offline_sync:
+                    return JsonResponse(_offline_sale_reply(already, duplicate=True))
+                if _wants_json(request):
+                    return JsonResponse({"success": True, "redirect": reverse("sales_list")})
+                return redirect("sales_list")
+
+        # ======================================================
         # 1. CUSTOMER
         # ======================================================
 
@@ -5759,7 +5829,7 @@ def sales_create(request):
         # 2. INVOICE DATE
         # ======================================================
 
-        invoice_date = date.today()
+        invoice_date = offline_date or date.today()
 
         # ======================================================
         # 3. READ DYNAMIC PRODUCT ROWS
@@ -6206,8 +6276,11 @@ def sales_create(request):
                 + due_amount
             ).quantize(TWO_PLACES)
 
+            # An offline bill was already handed over at the counter, so the
+            # credit limit cannot refuse it any more.
             if (
-                due_amount > ZERO
+                not offline_sync
+                and due_amount > ZERO
                 and credit_limit > ZERO
                 and projected_balance > credit_limit
             ):
@@ -6234,6 +6307,7 @@ def sales_create(request):
                 patient_name=patient_name,
                 doctor_name=doctor_name,
                 prescription_note=prescription_note,
+                offline_id=offline_id,
                 # CGST+SGST (customer in the shop's state or state not
                 # known) or IGST (another state); features.b2b_tax_split.
                 **tax_fields(sale_features, retailer.state, customer.state, total_gst),
@@ -6383,6 +6457,10 @@ def sales_create(request):
         # ======================================================
         # SUCCESS
         # ======================================================
+
+        if offline_sync:
+            # Sent in the background by the device: no page message.
+            return JsonResponse(_offline_sale_reply(sale))
 
         action = (
             request.POST.get("action") or "save"

@@ -986,6 +986,10 @@ class Sale(models.Model):
     doctor_name = models.CharField(max_length=150, blank=True, default="")
     prescription_note = models.TextField(blank=True, default="")
 
+    # The sale page's own id for the bill, so a bill sent twice (connection
+    # dropped mid-send, or a bill made offline and sent later) is saved once.
+    offline_id = models.CharField(max_length=40, null=True, blank=True, editable=False)
+
     created_at = models.DateTimeField(
         auto_now_add=True,
     )
@@ -1003,6 +1007,11 @@ class Sale(models.Model):
             models.UniqueConstraint(
                 fields=["retailer", "invoice_number"],
                 name="unique_sale_invoice_per_retailer",
+            ),
+            models.UniqueConstraint(
+                fields=["retailer", "offline_id"],
+                condition=models.Q(offline_id__isnull=False),
+                name="unique_sale_offline_id_per_retailer",
             ),
         ]
 

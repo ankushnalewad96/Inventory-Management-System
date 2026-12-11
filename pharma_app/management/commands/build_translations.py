@@ -33,6 +33,11 @@ BLOCK_VAR = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 SCRIPT = re.compile(r"<script\b[^>]*>(.*?)</script\s*>", re.S | re.I)
 JS_GETTEXT = re.compile(r"""\bgettext\(\s*'((?:[^'\\]|\\.)*)'\s*\)""")
 
+# Static scripts scanned for tr('...') / gettext('...') and ntr/ngettext('one', 'many', n).
+STATIC_SCRIPTS = ["jss/offline_sales.js"]
+JS_TR = re.compile(r"""\b(?:gettext|tr)\(\s*'((?:[^'\\]|\\.)*)'\s*\)""")
+JS_NTR = re.compile(r"""\b(?:ngettext|ntr)\(\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)*)'""")
+
 # Status words the scripts translate from a variable: gettext(paymentStatus).
 JS_EXTRA = [
     "Paid", "Unpaid", "Partial",
@@ -60,7 +65,7 @@ def collect():
         if msgid:
             found[domain].setdefault((msgid, plural), set()).add(source)
 
-    for path in sorted((APP_DIR / "templates").glob("*.html")):
+    for path in sorted((APP_DIR / "templates").rglob("*.html")):
         text = path.read_text(encoding="utf-8")
         for match in TRANSLATE_TAG.finditer(text):
             add("django", _unescape(match.group(1) if match.group(1) is not None else match.group(2)), source=path.name)
@@ -76,6 +81,15 @@ def collect():
 
     for word in JS_EXTRA:
         add("djangojs", word, source="scripts")
+
+    for name in STATIC_SCRIPTS:
+        path = APP_DIR / "static" / name
+        if path.exists():
+            text = path.read_text(encoding="utf-8")
+            for match in JS_TR.finditer(text):
+                add("djangojs", _unescape(match.group(1)), source=name)
+            for match in JS_NTR.finditer(text):
+                add("djangojs", _unescape(match.group(1)), _unescape(match.group(2)), name)
 
     for path in sorted(APP_DIR.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))

@@ -6,8 +6,9 @@ install it on a desktop, where it opens full screen like a normal app.
     /sw.js                 service worker (must sit at the site root to cover every page)
     /offline/              shown when the phone has no internet
 
-The service worker caches only the CSS, JS and icons. Pages with shop data are
-always fetched fresh from the server, so stock and bills are never out of date.
+The service worker caches the CSS, JS and icons, and one page: New Sale (fresh
+from the server when online, the saved copy when offline), so bills can be made
+with no internet; jss/offline_sales.js keeps them and sends them later.
 """
 
 from django.conf import settings
@@ -16,7 +17,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET
 
 # Change this when sw.js changes, so phones drop their old cache.
-SW_VERSION = "2"
+SW_VERSION = "3"
 
 
 @require_GET

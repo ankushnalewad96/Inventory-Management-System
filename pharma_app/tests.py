@@ -6384,3 +6384,108 @@ class UploadBillButtonTests(BaseTestData):
         self.assertContains(response, '<label for="billFileInput" class="upload-bill-btn ai" id="uploadBillBtn"')
         self.assertContains(response, 'id="billFileInput" class="bill-file-input"')
         self.assertNotContains(response, 'id="billFileInput" style="display:none;"')
+
+
+class OfflineSaleTests(BaseTestData):
+    """Bills made with no internet: kept on the device, sent later, saved once."""
+
+    url = reverse("sale_create")
+
+    def setUp(self):
+        self.customer = Customer.objects.create(
+            retailer=self.retailer_a, customer_name="Walk-in A", mobile="9000000101"
+        )
+        self.login_retailer_a()
+
+    def payload(self, **extra):
+        data = {
+            "customer": self.customer.id,
+            "items[1][product]": self.product_a.id,
+            "items[1][unit]": self.unit.id,
+            "items[1][quantity]": "2",
+            "items[1][discount]": "0",
+            "paid_amount": "0",
+            "action": "save",
+        }
+        data.update(extra)
+        return data
+
+    def send_offline(self, bill_id="bill-0001-abcd", made_on=None, **extra):
+        made_on = made_on or (date.today() - timedelta(days=2))
+        return self.client.post(
+            self.url,
+            self.payload(offline_id=bill_id, offline_sync="1", offline_date=made_on.isoformat(), **extra),
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+    def test_offline_bill_saved_with_the_day_it_was_made(self):
+        made_on = date.today() - timedelta(days=2)
+        response = self.send_offline(made_on=made_on)
+
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        self.assertTrue(data["success"] and data["offline"])
+        sale = Sale.objects.get()
+        self.assertEqual(data["invoice_number"], sale.invoice_number)
+        self.assertEqual(sale.invoice_date, made_on)
+        self.assertEqual(sale.offline_id, "bill-0001-abcd")
+        self.product_a.refresh_from_db()
+        self.assertEqual(self.product_a.current_stock, 8)
+
+    def test_bill_sent_twice_is_saved_once(self):
+        first = self.send_offline().json()
+        second = self.send_offline().json()
+
+        self.assertTrue(second["success"] and second["duplicate"])
+        self.assertEqual(first["invoice_number"], second["invoice_number"])
+        self.assertEqual(Sale.objects.count(), 1)
+        self.product_a.refresh_from_db()
+        self.assertEqual(self.product_a.current_stock, 8)   # stock taken once
+
+    def test_online_bill_with_id_sent_twice_is_saved_once(self):
+        for _ in range(2):
+            response = self.client.post(self.url, self.payload(offline_id="page-bill-77777"), HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+            self.assertTrue(response.json()["success"])
+        self.assertEqual(Sale.objects.count(), 1)
+
+    def test_credit_limit_does_not_refuse_offline_bill(self):
+        Customer.objects.filter(pk=self.customer.pk).update(credit_limit=Decimal("1.00"))
+
+        online = self.client.post(self.url, self.payload(), HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertFalse(online.json()["success"])
+
+        offline = self.send_offline()
+        self.assertTrue(offline.json()["success"])
+
+    def test_out_of_stock_offline_bill_is_refused_with_reason(self):
+        Product.objects.filter(pk=self.product_a.pk).update(current_stock=1)
+
+        response = self.send_offline()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("stock", response.json()["error"].lower())
+        self.assertFalse(Sale.objects.exists())
+
+    def test_too_old_or_broken_offline_bills_refused(self):
+        old = self.send_offline(made_on=date.today() - timedelta(days=45))
+        self.assertEqual(old.status_code, 400)
+        broken = self.send_offline(bill_id="bad id!")
+        self.assertEqual(broken.status_code, 400)
+        self.assertFalse(Sale.objects.exists())
+
+    def test_future_date_becomes_today(self):
+        self.send_offline(made_on=date.today() + timedelta(days=3))
+        self.assertEqual(Sale.objects.get().invoice_date, date.today())
+
+    def test_pages_carry_offline_billing(self):
+        page = self.client.get(reverse("dashboard"))
+        self.assertContains(page, 'name="dukaan-offline"')
+        self.assertContains(page, "jss/offline_sales.js")
+        self.assertContains(page, "css/offline.css")
+
+        worker = self.client.get(reverse("pwa_service_worker")).content.decode()
+        self.assertIn('const SALE_URL = "%s"' % self.url, worker)
+        self.assertIn("dukaanpro-pages", worker)
+        self.assertIn("code.jquery.com", worker)
+
+        self.assertContains(self.client.get(reverse("pwa_offline")), self.url)
