@@ -4013,3 +4013,39 @@ msgstr "मुख्य"
 
 msgid "Swipe the table sideways to see all columns"
 msgstr "सर्व कॉलम पाहण्यासाठी टेबल बाजूला सरकवा"
+
+msgid "Take a photo or upload the supplier's bill. AI fills this form for you to check."
+msgstr "सप्लायरच्या बिलाचा फोटो घ्या किंवा अपलोड करा. AI हा फॉर्म भरेल, तुम्ही तपासा."
+
+msgid "Please choose a photo or PDF of the bill."
+msgstr "कृपया बिलाचा फोटो किंवा PDF निवडा."
+
+msgid "The file is too large (max 10 MB). Take a photo instead, or use a smaller PDF."
+msgstr "फाइल खूप मोठी आहे (कमाल 10 MB). फोटो घ्या किंवा लहान PDF द्या."
+
+msgid "Something went wrong while reading the bill. Please try again."
+msgstr "बिल वाचताना काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा."
+
+msgid "No bill items could be read. Use a clear, straight photo of the whole bill, or a PDF."
+msgstr "बिलातील आयटम वाचता आले नाहीत. संपूर्ण बिलाचा स्पष्ट, सरळ फोटो किंवा PDF द्या."
+
+msgid "AI bill reading is not set up yet. Ask the admin to add the AI key."
+msgstr "AI ने बिल वाचणे अजून सुरू नाही. ॲडमिनला AI की (key) जोडायला सांगा."
+
+msgid "AI bill reading is not set up correctly (API key rejected). Please tell the admin."
+msgstr "AI ने बिल वाचणे नीट सेट नाही (API key नाकारली). कृपया ॲडमिनला सांगा."
+
+msgid "The AI service is busy. Please try again in a minute."
+msgstr "AI सेवा व्यस्त आहे. एका मिनिटाने पुन्हा प्रयत्न करा."
+
+msgid "The AI could not read this file. Try a clearer photo or a PDF."
+msgstr "AI ही फाइल वाचू शकला नाही. स्पष्ट फोटो किंवा PDF वापरून पहा."
+
+msgid "Could not reach the AI service. Please try again."
+msgstr "AI सेवेशी जोडता आले नाही. कृपया पुन्हा प्रयत्न करा."
+
+msgid "Please upload a photo (JPG or PNG) or a PDF of the bill."
+msgstr "कृपया बिलाचा फोटो (JPG किंवा PNG) किंवा PDF अपलोड करा."
+
+msgid "The AI reply could not be read. Please try again."
+msgstr "AI चे उत्तर वाचता आले नाही. कृपया पुन्हा प्रयत्न करा."

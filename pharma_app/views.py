@@ -22,6 +22,7 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_POST
 
 from . import batches as batch_stock
+from . import bill_scan
 from .gst import gst_choices, parse_rate as parse_gst_rate
 from .models import (
     Brand,
@@ -6837,6 +6838,37 @@ def _querystring_without_page(request):
     params = request.GET.copy()
     params.pop("page", None)
     return params.urlencode()
+
+
+# ********************************* Read a bill with AI *********************************
+
+@require_POST
+@login_required(login_url="/user-login/")
+def purchase_bill_scan(request):
+    """
+    New Purchase > "Upload bill": read the uploaded photo / PDF of a
+    supplier's bill with AI and return its contents as JSON. The page
+    matches suppliers and products and fills the form; nothing is saved.
+    """
+
+    upload = request.FILES.get("bill")
+    if upload is None:
+        return JsonResponse({"success": False, "message": gettext("Please choose a photo or PDF of the bill.")}, status=400)
+    if upload.size > bill_scan.MAX_BYTES:
+        return JsonResponse({"success": False, "message": gettext("The file is too large (max 10 MB). Take a photo instead, or use a smaller PDF.")}, status=400)
+
+    try:
+        result = bill_scan.scan_bill(upload.read())
+    except bill_scan.BillScanError as exc:
+        return JsonResponse({"success": False, "message": gettext(str(exc))}, status=exc.status)
+    except Exception:
+        logger.exception("Bill scan failed")
+        return JsonResponse({"success": False, "message": gettext("Something went wrong while reading the bill. Please try again.")}, status=500)
+
+    if not result["is_bill"]:
+        return JsonResponse({"success": False, "message": gettext("No bill items could be read. Use a clear, straight photo of the whole bill, or a PDF.")}, status=422)
+
+    return JsonResponse({"success": True, "bill": result})
 
 
 # ********************************* Purchase History *********************************

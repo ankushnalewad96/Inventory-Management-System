@@ -550,3 +550,57 @@ msgstr "इंटरनेट नहीं है। आपकी जानक�
 
 msgid "Could not save. Your details are kept. Please check and try again."
 msgstr "सेव नहीं हो सका। आपकी जानकारी सुरक्षित है। जाँच कर फिर से कोशिश करें।"
+
+msgid "Price is after the %s% discount on the bill."
+msgstr "दाम बिल पर दी गई %s% छूट के बाद का है।"
+
+msgid "Bill shows GST %s%, which is not a current slab. Choose the right one."
+msgstr "बिल पर GST %s% है, जो अभी की दर नहीं है। सही दर चुनें।"
+
+msgid "Expiry not readable on the bill. Please enter it."
+msgstr "बिल पर एक्सपायरी पढ़ी नहीं जा सकी। कृपया भरें।"
+
+msgid "Supplier on the bill, \"%s\", is not in your supplier list. Choose it or add it first."
+msgstr "बिल का सप्लायर, \"%s\", आपकी सूची में नहीं है। उसे चुनें या पहले जोड़ें।"
+
+msgid "On bill: \"%s\". Check this is the same product."
+msgstr "बिल पर: \"%s\"। देख लें कि यही प्रोडक्ट है।"
+
+msgid "On bill: <b>%s</b>. Choose the product above, or"
+msgstr "बिल पर: <b>%s</b>। ऊपर प्रोडक्ट चुनें, या"
+
+msgid "add it as a new product"
+msgstr "इसे नया प्रोडक्ट बनाएँ"
+
+msgid "Choose the retailer first, then upload the bill."
+msgstr "पहले रिटेलर चुनें, फिर बिल अपलोड करें।"
+
+msgid "Reading the bill with AI... this takes 10 to 30 seconds."
+msgstr "AI बिल पढ़ रहा है... इसमें 10 से 30 सेकंड लगते हैं।"
+
+msgid "No internet connection. Please try again."
+msgstr "इंटरनेट नहीं है। कृपया फिर से कोशिश करें।"
+
+msgid "The bill could not be read. Please try again."
+msgstr "बिल पढ़ा नहीं जा सका। कृपया फिर से कोशिश करें।"
+
+msgid "Filled %s item(s) from the bill."
+msgstr "बिल से %s आइटम भरे गए।"
+
+msgid "%s matched to your products."
+msgstr "%s आपके प्रोडक्ट से मिल गए।"
+
+msgid "%s need a product: see the yellow notes in the items."
+msgstr "%s के लिए प्रोडक्ट चुनना है: आइटम में पीले नोट देखें।"
+
+msgid "Bill total %s, this form %s."
+msgstr "बिल का कुल %s, इस फ़ॉर्म में %s।"
+
+msgid "Please check quantities, prices and tax."
+msgstr "कृपया मात्रा, दाम और टैक्स जाँचें।"
+
+msgid "AI note:"
+msgstr "AI नोट:"
+
+msgid "AI can misread. Check every line before saving."
+msgstr "AI से गलती हो सकती है। सेव करने से पहले हर लाइन जाँचें।"

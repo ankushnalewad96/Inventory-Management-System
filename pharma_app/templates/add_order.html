@@ -25,14 +25,18 @@
     <div class="form-header">
         <h2><i class="fas fa-file-invoice"></i>{% translate "Purchase Order Details" %}</h2>
         <div>
-            <button type="button" class="upload-bill-btn" id="uploadBillBtn">
-                <i class="fas fa-cloud-upload-alt"></i> {% translate "Upload Bill" %}
+            <button type="button" class="upload-bill-btn ai" id="uploadBillBtn"
+                    title="{% translate "Take a photo or upload the supplier's bill. AI fills this form for you to check." %}">
+                <i class="fas fa-wand-magic-sparkles"></i> {% translate "Upload Bill" %} <span class="ai-chip">AI</span>
             </button>
             <span id="billFileName" style="margin-left:8px;font-size:13px;color:var(--text-muted);"></span>
-            <input type="file" id="billFileInput" name="bill_file" style="display:none;" accept="image/*,.pdf">
+            <input type="file" id="billFileInput" style="display:none;" accept="image/*,application/pdf">
         </div>
         
     </div>
+
+    <!-- Result of reading the bill with AI (filled by script) -->
+    <div class="bill-scan-panel" id="billScanPanel" role="status" aria-live="polite" hidden></div>
 
     <form method="POST" action="{% url 'add_new_order' %}" id="purchaseForm" enctype="multipart/form-data">
         {% csrf_token %}
@@ -3087,50 +3091,337 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     /* =========================================================
-       UPLOAD BILL
+       UPLOAD BILL (AI)
+       A photo / PDF of the supplier's bill is read by AI on the
+       server (purchase_bill_scan). Here the result is matched to
+       this shop's suppliers and products and the form is filled.
+       Nothing is saved: the user checks everything and saves.
        ========================================================= */
 
-    const uploadBillBtn =
-        document.getElementById(
-            'uploadBillBtn'
-        );
+    const uploadBillBtn = document.getElementById('uploadBillBtn');
+    const billFileInput = document.getElementById('billFileInput');
+    const billFileName = document.getElementById('billFileName');
+    const billScanPanel = document.getElementById('billScanPanel');
+    const BILL_SCAN_URL = "{% url 'purchase_bill_scan' %}";
 
-    const billFileInput =
-        document.getElementById(
-            'billFileInput'
-        );
+    // Words that do not help to tell products / suppliers apart.
+    const PRODUCT_NOISE = new Set(['tab', 'tabs', 'tablet', 'tablets', 'cap', 'caps', 'capsule', 'capsules',
+        'syp', 'syrup', 'inj', 'injection', 'strip', 'strips', 'pcs', 'pc', 'nos', 'no', 'box', 'bottle',
+        'the', 'of', 'and', 's']);
+    const SUPPLIER_NOISE = new Set(['m', 's', 'ms', 'pvt', 'private', 'ltd', 'limited', 'llp', 'co', 'company',
+        'the', 'and', 'firm', 'shop', 'store', 'stores']);
 
-    const billFileName =
-        document.getElementById(
-            'billFileName'
-        );
+    function nameTokens(text, noise) {
+        return String(text || '').toLowerCase()
+            .replace(/(\d)\s*(mg|ml|gm|g|kg|mcg|iu|ltr|l)\b/g, '$1')      // "650 mg" -> "650"
+            .replace(/[^a-z0-9ऀ-ॿ]+/g, ' ')
+            .split(' ')
+            .filter(function (t) { return t && !noise.has(t); });
+    }
+
+    // 0..1 how alike two names are (shared words; numbers such as strength must agree).
+    function nameScore(a, b, noise) {
+        const ta = nameTokens(a, noise), tb = nameTokens(b, noise);
+        if (!ta.length || !tb.length) return 0;
+        const setB = new Set(tb);
+        const shared = ta.filter(function (t) { return setB.has(t); }).length;
+        let score = (2 * shared) / (ta.length + tb.length);
+        const na = ta.filter(function (t) { return /^\d/.test(t); });
+        const nb = tb.filter(function (t) { return /^\d/.test(t); });
+        if (na.length && nb.length && !na.some(function (n) { return nb.indexOf(n) !== -1; })) score *= 0.4;
+        const ja = ta.join(''), jb = tb.join('');
+        if (ja === jb) score = 1;
+        else if (ja.length > 3 && jb.length > 3 && (ja.indexOf(jb) === 0 || jb.indexOf(ja) === 0)) score = Math.max(score, 0.75);
+        return score;
+    }
+
+    function bestMatch(name, options, getText, noise, minimum) {
+        let best = null, bestScore = 0;
+        options.forEach(function (option) {
+            const score = nameScore(name, getText(option), noise);
+            if (score > bestScore) { best = option; bestScore = score; }
+        });
+        return bestScore >= minimum ? best : null;
+    }
+
+    function currentShopId() {
+        const shop = document.getElementById('retailerSelect');
+        return shop ? shop.value : null;   // null = retailer user (one shop)
+    }
+
+    function fire(element, type) {
+        element.dispatchEvent(new Event(type, { bubbles: true }));
+    }
+
+    function setField(element, value) {
+        if (!element || value === null || value === undefined || value === '') return;
+        element.value = value;
+        fire(element, 'input');
+        fire(element, 'change');
+    }
+
+    function money(value) {
+        return '₹' + Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function showScanPanel(kind, html) {
+        billScanPanel.className = 'bill-scan-panel ' + kind;
+        billScanPanel.innerHTML = html;
+        billScanPanel.hidden = false;
+        billScanPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Phone photos are large: shrink to ~2000px JPEG before upload (faster on mobile data).
+    function shrinkImage(file) {
+        return new Promise(function (resolve) {
+            if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1.5 * 1024 * 1024) {
+                resolve(file);
+                return;
+            }
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = function () {
+                const scale = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(img.naturalWidth * scale);
+                canvas.height = Math.round(img.naturalHeight * scale);
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                URL.revokeObjectURL(url);
+                canvas.toBlob(function (blob) {
+                    resolve(blob ? new File([blob], 'bill.jpg', { type: 'image/jpeg' }) : file);
+                }, 'image/jpeg', 0.85);
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+            img.src = url;
+        });
+    }
+
+    function isEmptyRow(row) {
+        const product = row.querySelector('.product-select');
+        const qty = row.querySelector('[data-field="qty"]');
+        return (!product || !product.value) && (!qty || !qty.value);
+    }
+
+    function addNote(row, html, kind) {
+        const cell = row.querySelector('.product-cell');
+        if (!cell) return null;
+        const note = document.createElement('div');
+        note.className = 'ai-row-note ' + (kind || 'warn');
+        note.innerHTML = html;
+        cell.appendChild(note);
+        return note;
+    }
+
+    function chooseUnit(row, unitText) {
+        const unitSelect = row.querySelector('.unit-select');
+        if (!unitSelect || !unitText) return;
+        const wanted = nameTokens(unitText, new Set()).join('');
+        const match = Array.prototype.find.call(unitSelect.options, function (o) {
+            const have = nameTokens(o.textContent, new Set()).join('');
+            return o.value && have && (have === wanted || have.indexOf(wanted) === 0 || wanted.indexOf(have) === 0);
+        });
+        if (match && unitSelect.value !== match.value) setField(unitSelect, match.value);
+    }
+
+    // Bill values go in after the product's own defaults.
+    function fillRowFromBill(row, item, notes) {
+        chooseUnit(row, item.unit);
+
+        let rate = item.rate;
+        if (rate !== null && item.discount_percent) {
+            rate = Math.round(rate * (1 - item.discount_percent / 100) * 100) / 100;
+            notes.push(interpolate(gettext('Price is after the %s% discount on the bill.'), [item.discount_percent]));
+        }
+        setField(row.querySelector('[data-field="mrp"]'), item.mrp);
+        setField(row.querySelector('[data-field="qty"]'), item.quantity);
+        setField(row.querySelector('[data-field="freeQty"]'), item.free_quantity || '');
+        setField(row.querySelector('[data-field="price"]'), rate);
+
+        const tax = row.querySelector('[data-field="tax"]');
+        if (tax && item.gst_percent !== null) {
+            const wanted = String(item.gst_percent).replace(/\.0+$/, '');
+            const option = Array.prototype.find.call(tax.options, function (o) { return o.value === wanted; });
+            if (option) setField(tax, option.value);
+            else notes.push(interpolate(gettext('Bill shows GST %s%, which is not a current slab. Choose the right one.'), [wanted]));
+        }
+
+        const batch = row.querySelector('.batch-input');
+        const expiry = row.querySelector('.expiry-input');
+        if (batch && !batch.disabled) setField(batch, item.batch);
+        if (expiry && !expiry.disabled) setField(expiry, item.expiry);
+        if (expiry && !expiry.disabled && !item.expiry) notes.push(gettext('Expiry not readable on the bill. Please enter it.'));
+    }
+
+    // "Add as new product": open the product pop-up filled from the bill line;
+    // once saved, the new product is put in this row.
+    let pendingNewProductRow = null;
+    const originalRegister = window.registerPurchaseProduct;
+    window.registerPurchaseProduct = function (product) {
+        originalRegister(product);
+        const row = pendingNewProductRow;
+        pendingNewProductRow = null;
+        if (!row || !row.isConnected) return;
+        const select = row.querySelector('.product-select');
+        select.value = product.product_name;
+        fire(select, 'change');
+        if (row.billItem) fillRowFromBill(row, row.billItem, []);
+        const note = row.querySelector('.ai-row-note');
+        if (note) note.remove();
+    };
+
+    function openNewProductFor(row, item) {
+        const form = document.getElementById('productModalForm');
+        const openBtn = document.getElementById('btnOpenProductModal');
+        if (!form || !openBtn) return;
+        openBtn.click();
+        pendingNewProductRow = row;
+        const set = function (name, value) {
+            const el = form.querySelector('[name="' + name + '"]');
+            if (el && value !== null && value !== undefined) el.value = value;
+        };
+        const shop = currentShopId();
+        if (shop) set('retailer', shop);
+        const shopField = form.querySelector('[name="retailer"]');
+        if (shopField) fire(shopField, 'change');
+        set('product_name', item.name);
+        set('mrp', item.mrp);
+        set('purchase_price', item.rate);
+        set('current_stock', 0);   // stock comes in with this purchase
+        if (item.gst_percent !== null) set('gst', String(item.gst_percent).replace(/\.0+$/, ''));
+    }
+
+    function applyBill(bill) {
+        const report = { matched: 0, unmatched: 0, warnings: [] };
+        const shopId = currentShopId();
+
+        // Bill number and date
+        setField(document.getElementById('billNumber'), bill.bill_number);
+        setField(document.getElementById('billDate'), bill.bill_date);
+
+        // Supplier
+        const supplierSelect = document.getElementById('supplierSelect');
+        if (supplierSelect && bill.supplier_name) {
+            const options = Array.prototype.filter.call(supplierSelect.options, function (o) { return o.value; });
+            const match = bestMatch(bill.supplier_name, options, function (o) { return o.textContent; }, SUPPLIER_NOISE, 0.6);
+            if (match) {
+                setField(supplierSelect, match.value);
+            } else {
+                report.warnings.push(interpolate(
+                    gettext('Supplier on the bill, "%s", is not in your supplier list. Choose it or add it first.'),
+                    [escapeHtml(bill.supplier_name) + (bill.supplier_gstin ? ' (GSTIN ' + escapeHtml(bill.supplier_gstin) + ')' : '')]));
+            }
+        }
+
+        // Items: one row per bill line (empty rows are removed afterwards,
+        // because the page always keeps at least one row).
+        const emptyRows = Array.prototype.filter.call(itemRows(), isEmptyRow);
+
+        bill.items.forEach(function (item) {
+            const row = window.addRow();
+            if (!row) return;
+            row.billItem = item;
+            const select = row.querySelector('.product-select');
+            const options = Array.prototype.filter.call(select.options, function (o) {
+                return o.value && (shopId === null || o.dataset.retailer === shopId);
+            });
+            const match = bestMatch(item.name, options, function (o) { return o.value; }, PRODUCT_NOISE, 0.6);
+            const notes = [];
+
+            if (match) {
+                select.value = match.value;
+                fire(select, 'change');
+                report.matched++;
+                if (nameScore(item.name, match.value, PRODUCT_NOISE) < 0.999) {
+                    notes.push(interpolate(gettext('On bill: "%s". Check this is the same product.'), [escapeHtml(item.name)]));
+                }
+            } else {
+                report.unmatched++;
+            }
+
+            fillRowFromBill(row, item, notes);
+
+            if (!match) {
+                const note = addNote(row,
+                    '<i class="fas fa-circle-question"></i> ' +
+                    interpolate(gettext('On bill: <b>%s</b>. Choose the product above, or'), [escapeHtml(item.name)]) +
+                    ' <button type="button" class="ai-add-product">' + gettext('add it as a new product') + '</button>',
+                    'warn');
+                note.querySelector('.ai-add-product').addEventListener('click', function () { openNewProductFor(row, item); });
+            }
+            if (notes.length) addNote(row, '<i class="fas fa-circle-info"></i> ' + notes.join(' '), 'info');
+        });
+
+        emptyRows.forEach(function (row) {
+            if (row.isConnected && isEmptyRow(row)) removeRow(row.querySelector('.remove-btn'));
+        });
+
+        if (typeof calculateTotals === 'function') calculateTotals();
+        return report;
+    }
+
+    async function scanBill(file) {
+        if (currentShopId() === '') {
+            showScanPanel('error', '<i class="fas fa-circle-exclamation"></i> ' + gettext('Choose the retailer first, then upload the bill.'));
+            return;
+        }
+
+        uploadBillBtn.disabled = true;
+        billFileName.textContent = file.name || '';
+        showScanPanel('busy', '<i class="fas fa-spinner fa-spin"></i> ' +
+            gettext('Reading the bill with AI... this takes 10 to 30 seconds.'));
+
+        let data = null;
+        try {
+            const body = new FormData();
+            body.append('bill', await shrinkImage(file));
+            const response = await fetch(BILL_SCAN_URL, {
+                method: 'POST',
+                body: body,
+                headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value, 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            data = await response.json().catch(function () { return null; });
+        } catch (error) {
+            data = { success: false, message: gettext('No internet connection. Please try again.') };
+        } finally {
+            uploadBillBtn.disabled = false;
+            billFileInput.value = '';
+        }
+
+        if (!data || !data.success) {
+            showScanPanel('error', '<i class="fas fa-circle-exclamation"></i> ' +
+                escapeHtml((data && data.message) || gettext('The bill could not be read. Please try again.')));
+            return;
+        }
+
+        const bill = data.bill;
+        const report = applyBill(bill);
+        const formTotal = getNumber(String((document.getElementById('totalAmount') || {}).textContent || '').replace(/[^0-9.\-]/g, ''));
+        let html = '<div class="bsp-title"><i class="fas fa-wand-magic-sparkles"></i> ' +
+            interpolate(gettext('Filled %s item(s) from the bill.'), [bill.items.length]) + '</div><ul>';
+        if (report.matched) html += '<li class="ok">' + interpolate(gettext('%s matched to your products.'), [report.matched]) + '</li>';
+        if (report.unmatched) html += '<li class="warn">' + interpolate(gettext('%s need a product: see the yellow notes in the items.'), [report.unmatched]) + '</li>';
+        report.warnings.forEach(function (w) { html += '<li class="warn">' + w + '</li>'; });
+        if (bill.total_amount) {
+            const differs = Math.abs(formTotal - bill.total_amount) > Math.max(1, bill.total_amount * 0.005);
+            html += '<li class="' + (differs ? 'warn' : 'ok') + '">' +
+                interpolate(gettext('Bill total %s, this form %s.'), [money(bill.total_amount), money(formTotal)]) +
+                (differs ? ' ' + gettext('Please check quantities, prices and tax.') : '') + '</li>';
+        }
+        if (bill.notes) html += '<li class="info">' + gettext('AI note:') + ' ' + escapeHtml(bill.notes) + '</li>';
+        html += '</ul><div class="bsp-foot">' + gettext('AI can misread. Check every line before saving.') + '</div>';
+        showScanPanel(report.unmatched || report.warnings.length ? 'warn' : 'ok', html);
+    }
+
+    // Opening the product pop-up by hand is not for a bill line.
+    const manualProductBtn = document.getElementById('btnOpenProductModal');
+    if (manualProductBtn) manualProductBtn.addEventListener('click', function () { pendingNewProductRow = null; });
 
     if (uploadBillBtn && billFileInput) {
-
-        uploadBillBtn.addEventListener(
-            'click',
-            function () {
-                billFileInput.click();
-            }
-        );
-
-        billFileInput.addEventListener(
-            'change',
-            function () {
-
-                if (billFileInput.files.length > 0) {
-
-                    if (billFileName) {
-                        billFileName.textContent =
-                            billFileInput.files[0].name;
-                    }
-
-                } else if (billFileName) {
-
-                    billFileName.textContent = '';
-                }
-            }
-        );
+        uploadBillBtn.addEventListener('click', function () { billFileInput.click(); });
+        billFileInput.addEventListener('change', function () {
+            if (billFileInput.files.length) scanBill(billFileInput.files[0]);
+        });
     }
 
 

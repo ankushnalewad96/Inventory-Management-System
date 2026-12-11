@@ -38,6 +38,7 @@ urlpatterns = [
     path('purchase-product-list/', views.purchase_list, name='purchase_product_list'),
     path("purchases-details/<int:purchase_id>/", views.purchase_detail, name="purchase_detail"),
     path("purchase-history/<int:product_id>/", views.purchase_history, name="purchase_history"),
+    path("purchase-bill-scan/", views.purchase_bill_scan, name="purchase_bill_scan"),
 
     #Supplier URLs
     path('suppliers/', views.supplier_list, name='supplier_list'),

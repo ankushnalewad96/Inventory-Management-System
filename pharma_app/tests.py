@@ -6108,3 +6108,53 @@ class InstallableAppTests(TestCase):
 
     def test_login_page_links_manifest(self):
         self.assertContains(self.client.get(reverse("user_login")), reverse("pwa_manifest"))
+
+
+from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
+
+from . import bill_scan  # noqa: E402
+
+
+class PurchaseBillScanTests(TestCase):
+    """New Purchase > Upload bill (AI). The AI call itself is replaced by a fake."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = CustomUser.objects.create_superuser(username="billadmin", password="pass12345", email="b@example.com", user_type="admin")
+
+    def setUp(self):
+        self.client.login(username="billadmin", password="pass12345")
+        self.url = reverse("purchase_bill_scan")
+
+    def upload(self, data=b"%PDF-1.4 test", name="bill.pdf"):
+        return self.client.post(self.url, {"bill": SimpleUploadedFile(name, data)})
+
+    @mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": ""})
+    def test_not_set_up(self):
+        response = self.upload()
+        self.assertEqual(response.status_code, 503)
+        self.assertFalse(response.json()["success"])
+
+    @mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "test-key"})
+    def test_reads_bill(self):
+        reply = {"content": [{"type": "tool_use", "name": bill_scan.TOOL_NAME, "input": {
+            "is_bill": True, "supplier_name": "Shree Pharma", "bill_number": "SP/1", "bill_date": "2026-12-09",
+            "items": [{"name": "Dolo 650 Tab", "expiry": "03/27", "quantity": 10, "rate": 24.5, "gst_percent": 5}],
+        }}]}
+        with mock.patch.object(bill_scan, "call_api", return_value=reply) as api:
+            response = self.upload()
+        self.assertEqual(response.status_code, 200)
+        bill = response.json()["bill"]
+        self.assertEqual(bill["bill_number"], "SP/1")
+        self.assertEqual(bill["items"][0]["expiry"], "2027-03")
+        self.assertEqual(api.call_args[0][0]["messages"][0]["content"][0]["type"], "document")
+
+    @mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "test-key"})
+    def test_rejects_other_files(self):
+        response = self.upload(b"not a bill", "bill.txt")
+        self.assertEqual(response.status_code, 400)
+
+    def test_needs_login(self):
+        self.client.logout()
+        response = self.upload()
+        self.assertEqual(response.status_code, 302)

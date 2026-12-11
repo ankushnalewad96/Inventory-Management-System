@@ -550,3 +550,57 @@ msgstr "इंटरनेट नाही. तुमची माहिती �
 
 msgid "Could not save. Your details are kept. Please check and try again."
 msgstr "सेव्ह झाले नाही. तुमची माहिती जपून ठेवली आहे. तपासून पुन्हा प्रयत्न करा."
+
+msgid "Price is after the %s% discount on the bill."
+msgstr "किंमत बिलावरील %s% सवलतीनंतरची आहे."
+
+msgid "Bill shows GST %s%, which is not a current slab. Choose the right one."
+msgstr "बिलावर GST %s% आहे, जो सध्याचा दर नाही. योग्य दर निवडा."
+
+msgid "Expiry not readable on the bill. Please enter it."
+msgstr "बिलावरील एक्सपायरी वाचता आली नाही. कृपया भरा."
+
+msgid "Supplier on the bill, \"%s\", is not in your supplier list. Choose it or add it first."
+msgstr "बिलवरील सप्लायर, \"%s\", तुमच्या यादीत नाही. तो निवडा किंवा आधी जोडा."
+
+msgid "On bill: \"%s\". Check this is the same product."
+msgstr "बिलावर: \"%s\". हेच प्रॉडक्ट आहे का ते तपासा."
+
+msgid "On bill: <b>%s</b>. Choose the product above, or"
+msgstr "बिलावर: <b>%s</b>. वर प्रॉडक्ट निवडा, किंवा"
+
+msgid "add it as a new product"
+msgstr "नवीन प्रॉडक्ट म्हणून जोडा"
+
+msgid "Choose the retailer first, then upload the bill."
+msgstr "आधी रिटेलर निवडा, मग बिल अपलोड करा."
+
+msgid "Reading the bill with AI... this takes 10 to 30 seconds."
+msgstr "AI बिल वाचत आहे... यासाठी 10 ते 30 सेकंद लागतात."
+
+msgid "No internet connection. Please try again."
+msgstr "इंटरनेट नाही. कृपया पुन्हा प्रयत्न करा."
+
+msgid "The bill could not be read. Please try again."
+msgstr "बिल वाचता आले नाही. कृपया पुन्हा प्रयत्न करा."
+
+msgid "Filled %s item(s) from the bill."
+msgstr "बिलातून %s आयटम भरले."
+
+msgid "%s matched to your products."
+msgstr "%s तुमच्या प्रॉडक्टशी जुळले."
+
+msgid "%s need a product: see the yellow notes in the items."
+msgstr "%s साठी प्रॉडक्ट निवडायचे आहे: आयटममधील पिवळ्या नोंदी पहा."
+
+msgid "Bill total %s, this form %s."
+msgstr "बिलाची एकूण रक्कम %s, या फॉर्ममध्ये %s."
+
+msgid "Please check quantities, prices and tax."
+msgstr "कृपया प्रमाण, किंमत आणि कर तपासा."
+
+msgid "AI note:"
+msgstr "AI नोंद:"
+
+msgid "AI can misread. Check every line before saving."
+msgstr "AI चूक करू शकतो. सेव्ह करण्याआधी प्रत्येक ओळ तपासा."
