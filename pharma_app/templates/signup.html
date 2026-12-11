@@ -58,8 +58,8 @@
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <label for="signupLanguage"><i class="fas fa-globe"></i><span class="sr-only">{% translate "Language" %}</span></label>
                 <select id="signupLanguage" name="language" onchange="this.form.submit()">
-                    {% for code, name in LANGUAGES %}
-                        <option value="{{ code }}"{% if code == LANGUAGE_CODE %} selected{% endif %}>{% language code %}{{ name|language_name_local }}{% endlanguage %}</option>
+                    {% get_language_info_list for LANGUAGES as language_list %}{% for language in language_list %}
+                        <option value="{{ language.code }}"{% if language.code == LANGUAGE_CODE %} selected{% endif %}>{{ language.name_local }}</option>
                     {% endfor %}
                 </select>
                 <i class="fas fa-chevron-down select-caret" aria-hidden="true"></i>
