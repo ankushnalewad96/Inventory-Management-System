@@ -73,19 +73,19 @@
             <thead>
                 <tr>
                     {% if is_admin %}
-                        <th>{% translate "Retailer" %}</th>
+                        <th data-m="sub">{% translate "Retailer" %}</th>
                     {% endif %}
-                    <th>{% translate "Product" %}</th>
-                    <th>{% translate "Brand" %}</th>
+                    <th data-m="title">{% translate "Product" %}</th>
+                    <th data-m="sub">{% translate "Brand" %}</th>
                     <th>{% translate "Category" %}</th>
                     <th>{% translate "Unit" %}</th>
-                    <th class="right">{% translate "Purchase" %}</th>
+                    <th data-m="num" class="right">{% translate "Purchase" %}</th>
                     <th class="right">{% translate "Selling" %}</th>
                     <th class="right">MRP</th>
-                    <th class="center">{% translate "Stock" %}</th>
-                    <th class="center">{% translate "Minimum Stock" %}</th>
+                    <th data-m="num" class="center">{% translate "Stock" %}</th>
+                    <th data-m="num" class="center">{% translate "Minimum Stock" %}</th>
                     <th class="center">GST</th>
-                    <th class="center">{% translate "Status" %}</th>
+                    <th data-m="badge" class="center">{% translate "Status" %}</th>
                 </tr>
             </thead>
 

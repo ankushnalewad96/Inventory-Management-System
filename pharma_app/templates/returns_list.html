@@ -47,13 +47,13 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>{% translate "Note" %}</th>
-                    {% if is_admin %}<th>{% translate "Retailer Shop" %}</th>{% endif %}
-                    <th>{% if kind == "sale" %}{% translate "Customer" %}{% else %}{% translate "Supplier" %}{% endif %}</th>
-                    <th>{% if kind == "sale" %}{% translate "Invoice" %}{% else %}{% translate "Bill" %}{% endif %}</th>
-                    <th class="text-right">{% translate "Total" %}</th>
-                    <th class="text-right">{% if kind == "sale" %}{% translate "Refunded" %}{% else %}{% translate "Refund due" %}{% endif %}</th>
-                    <th class="text-center">{% translate "Print" %}</th>
+                    <th data-m="title">{% translate "Note" %}</th>
+                    {% if is_admin %}<th data-m="sub">{% translate "Retailer Shop" %}</th>{% endif %}
+                    <th data-m="sub1">{% if kind == "sale" %}{% translate "Customer" %}{% else %}{% translate "Supplier" %}{% endif %}</th>
+                    <th data-m="sub">{% if kind == "sale" %}{% translate "Invoice" %}{% else %}{% translate "Bill" %}{% endif %}</th>
+                    <th data-m="num" class="text-right">{% translate "Total" %}</th>
+                    <th data-m="num" class="text-right">{% if kind == "sale" %}{% translate "Refunded" %}{% else %}{% translate "Refund due" %}{% endif %}</th>
+                    <th data-m="actions" class="text-center">{% translate "Print" %}</th>
                 </tr>
             </thead>
             <tbody>

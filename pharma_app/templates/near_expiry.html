@@ -68,14 +68,14 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>{% translate "Product" %}</th>
-                    {% if is_admin %}<th>{% translate "Retailer Shop" %}</th>{% endif %}
-                    <th>{% translate "Batch" %}</th>
-                    <th>{% translate "Expiry" %}</th>
-                    <th class="text-center">{% translate "Days left" %}</th>
-                    <th class="text-right">{% translate "Quantity" %}</th>
+                    <th data-m="title">{% translate "Product" %}</th>
+                    {% if is_admin %}<th data-m="sub">{% translate "Retailer Shop" %}</th>{% endif %}
+                    <th data-m="sub">{% translate "Batch" %}</th>
+                    <th data-m="sub">{% translate "Expiry" %}</th>
+                    <th data-m="num" class="text-center">{% translate "Days left" %}</th>
+                    <th data-m="num" class="text-right">{% translate "Quantity" %}</th>
                     <th class="text-right">MRP</th>
-                    <th class="text-right">{% translate "Cost value" %}</th>
+                    <th data-m="num" class="text-right">{% translate "Cost value" %}</th>
                 </tr>
             </thead>
             <tbody>

@@ -68,13 +68,13 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>{% translate "Quotation" %}</th>
-                    {% if is_admin %}<th>{% translate "Retailer Shop" %}</th>{% endif %}
-                    <th>{% translate "Customer" %}</th>
-                    <th>{% translate "Valid until" %}</th>
-                    <th class="text-right">{% translate "Amount" %}</th>
-                    <th class="text-center">{% translate "Status" %}</th>
-                    <th class="text-center">{% translate "Actions" %}</th>
+                    <th data-m="title">{% translate "Quotation" %}</th>
+                    {% if is_admin %}<th data-m="sub">{% translate "Retailer Shop" %}</th>{% endif %}
+                    <th data-m="sub1">{% translate "Customer" %}</th>
+                    <th data-m="sub">{% translate "Valid until" %}</th>
+                    <th data-m="num" class="text-right">{% translate "Amount" %}</th>
+                    <th data-m="badge" class="text-center">{% translate "Status" %}</th>
+                    <th data-m="actions" class="text-center">{% translate "Actions" %}</th>
                 </tr>
             </thead>
             <tbody>

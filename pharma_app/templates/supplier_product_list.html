@@ -114,13 +114,13 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>{% translate "Product" %}</th>
-                    <th>{% translate "Supplier" %}</th>
-                    {% if is_admin %}<th>{% translate "Shop" %}</th>{% endif %}
-                    <th class="text-right">{% translate "Last price" %}</th>
-                    <th>{% translate "Last bought" %}</th>
-                    <th class="text-right">{% translate "In stock" %}</th>
-                    <th class="text-center">{% translate "Remove" %}</th>
+                    <th data-m="title">{% translate "Product" %}</th>
+                    <th data-m="sub">{% translate "Supplier" %}</th>
+                    {% if is_admin %}<th data-m="sub">{% translate "Shop" %}</th>{% endif %}
+                    <th data-m="num" class="text-right">{% translate "Last price" %}</th>
+                    <th data-m="num">{% translate "Last bought" %}</th>
+                    <th data-m="num" class="text-right">{% translate "In stock" %}</th>
+                    <th data-m="actions" class="text-center">{% translate "Remove" %}</th>
                 </tr>
             </thead>
             <tbody>

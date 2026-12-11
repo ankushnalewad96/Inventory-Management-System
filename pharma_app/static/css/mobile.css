@@ -282,3 +282,92 @@ body {
 @media (max-width: 640px) {
     .pagination { flex-wrap: wrap; gap: 6px; justify-content: center; }
 }
+
+/* ===== Compact cards (tables whose headers have data-m roles) ===== */
+.m-sub { display: none; }
+
+@media (max-width: 640px) {
+    table.m-cards.m-compact tr {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        column-gap: 10px;
+        row-gap: 0;
+        padding: 12px 14px;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    table.m-cards.m-compact tr:active { box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25); }
+    table.m-cards.m-compact td { border: 0 !important; }
+    table.m-cards.m-compact td.m-r-hide,
+    table.m-cards.m-compact td.m-r-sub { display: none !important; }
+
+    table.m-cards.m-compact td.m-r-title {
+        grid-column: 1 / span 2;
+        grid-row: 1;
+        padding: 0 !important;
+        font-size: 15.5px;
+        font-weight: 600;
+        color: var(--text-dark);
+        min-width: 0;
+    }
+    table.m-cards.m-compact tr:not(:has(td.m-r-badge)) td.m-r-title { grid-column: 1 / -1; }
+    table.m-cards.m-compact td.m-r-title::before,
+    table.m-cards.m-compact td.m-r-badge::before,
+    table.m-cards.m-compact td.m-r-actions::before { display: none !important; }
+    table.m-cards.m-compact td.m-r-title * { max-width: 100%; }
+    table.m-cards.m-compact .m-sub {
+        display: block;
+        margin-top: 3px;
+        font-size: 12.5px;
+        font-weight: 400;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    table.m-cards.m-compact .m-sub:empty { display: none; }
+
+    table.m-cards.m-compact td.m-r-badge {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: end;
+        align-self: start;
+        padding: 0 !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+    }
+
+    table.m-cards.m-compact td.m-r-num {
+        padding: 10px 0 0 !important;
+        text-align: left !important;
+        font-size: 15px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        min-width: 0;
+        white-space: nowrap !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    table.m-cards.m-compact td.m-r-num * { font-family: inherit !important; }
+    table.m-cards.m-compact td.m-r-num::before {
+        display: block;
+        margin-bottom: 1px;
+        font-size: 11.5px;
+        font-weight: 500;
+        letter-spacing: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    table.m-cards.m-compact td.m-r-actions {
+        grid-column: 1 / -1;
+        display: flex !important;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 8px 0 0 !important;
+        border-top: 1px solid var(--border) !important;
+    }
+    table.m-cards.m-compact td.m-r-actions:empty { display: none !important; }
+}

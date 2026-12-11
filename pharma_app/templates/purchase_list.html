@@ -129,16 +129,16 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>{% translate "Order No." %}</th>
-                    {% if is_admin %}<th>{% translate "Retailer Shop" %}</th>{% endif %}
-                    <th>{% translate "Supplier" %}</th>
-                    <th>{% translate "Date" %}</th>
-                    <th>{% translate "Amount" %}</th>
-                    <th>{% translate "Paid" %}</th>
-                    <th>{% translate "Balance" %}</th>
+                    <th data-m="title">{% translate "Order No." %}</th>
+                    {% if is_admin %}<th data-m="sub">{% translate "Retailer Shop" %}</th>{% endif %}
+                    <th data-m="sub1">{% translate "Supplier" %}</th>
+                    <th data-m="sub">{% translate "Date" %}</th>
+                    <th data-m="num">{% translate "Amount" %}</th>
+                    <th data-m="num">{% translate "Paid" %}</th>
+                    <th data-m="num">{% translate "Balance" %}</th>
                     <th>{% translate "Due Date" %}</th>
-                    <th>{% translate "Status" %}</th>
-                    <th>{% translate "Action" %}</th>
+                    <th data-m="badge">{% translate "Status" %}</th>
+                    <th data-m="actions">{% translate "Action" %}</th>
                 </tr>
             </thead>
             <tbody>

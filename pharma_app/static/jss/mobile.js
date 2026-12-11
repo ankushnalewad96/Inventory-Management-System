@@ -15,6 +15,67 @@
 
     function text(el) { return (el.textContent || '').replace(/\s+/g, ' ').trim(); }
 
+    // Compact cards: a column's role comes from its header, e.g. <th data-m="title">.
+    //   title  - bold first line (tapping the card opens its link / View button)
+    //   sub    - joined into one small grey line under the title
+    //   num    - key numbers, up to three per line, label above value
+    //   badge  - status pill at the top right
+    //   actions- buttons at the bottom right
+    //   (no role, or "hide") - not shown on phones (still in the page / details)
+    function headerRoles(table) {
+        var row = table.tHead && table.tHead.rows[table.tHead.rows.length - 1];
+        if (!row) return null;
+        var roles = [], any = false;
+        Array.prototype.forEach.call(row.cells, function (th) {
+            var span = parseInt(th.getAttribute('colspan') || '1', 10);
+            var role = th.getAttribute('data-m') || '';
+            if (role) any = true;
+            for (var i = 0; i < span; i++) roles.push(role || 'hide');
+        });
+        return any ? roles : null;
+    }
+
+    function cellText(td) {
+        var t = text(td);
+        return t === '—' || t === '-' ? '' : t;
+    }
+
+    function compactRow(tr, labels, roles) {
+        var col = 0, titleCell = null, subs = [];
+        Array.prototype.forEach.call(tr.cells, function (td) {
+            var span = parseInt(td.getAttribute('colspan') || '1', 10);
+            if (td.tagName !== 'TD' || span > 1) { col += span; return; }
+            var role = roles[col] || 'hide';
+            var first = role === 'sub1';          // "sub1": goes first in the grey line
+            if (first) role = 'sub';
+            td.setAttribute('data-label', labels[col] || '');
+            td.className = td.className.replace(/\bm-r-\w+\b/g, '').trim() + ' m-r-' + role;
+            if (role === 'title' && !titleCell) titleCell = td;
+            if (role === 'sub') { var t = cellText(td); if (t) { if (first) subs.unshift(t); else subs.push(t); } }
+            col++;
+        });
+        if (titleCell) {
+            var sub = titleCell.querySelector(':scope > .m-sub');
+            if (!sub) {
+                sub = document.createElement('div');
+                sub.className = 'm-sub';
+                titleCell.appendChild(sub);
+            }
+            sub.textContent = subs.join(' \u00b7 ');
+        }
+        if (!tr.dataset.mTap) {
+            tr.dataset.mTap = '1';
+            tr.addEventListener('click', function (event) {
+                if (!window.matchMedia('(max-width: 640px)').matches) return;
+                if (event.target.closest('a, button, input, select, textarea, label, form')) return;
+                var target = (titleCell && titleCell.querySelector('a[href]:not([href^="javascript"]):not([href="#"])'))
+                    || tr.querySelector('a[href]:not([href^="javascript"]):not([href="#"])')
+                    || tr.querySelector('.action-btn.view, .view, [title="View"], [title="Open"]');
+                if (target) target.click();
+            });
+        }
+    }
+
     function headerLabels(table) {
         var row = table.tHead && table.tHead.rows[table.tHead.rows.length - 1];
         if (!row) return null;
@@ -52,12 +113,17 @@
         if (SKIP_TABLE.test(table.className) || table.closest('details, .modal, [class*="modal"]')) return;
         var labels = headerLabels(table);
         if (!labels || labels.length < 3 || !table.tBodies.length) return;
+        var roles = headerRoles(table);
         table.dataset.mCards = '1';
         table.classList.add('m-cards');
+        if (roles) table.classList.add('m-compact');
         if (table.parentElement) table.parentElement.classList.add('m-cards-wrap');
         Array.prototype.forEach.call(table.tBodies, function (tbody) {
             var relabel = function () {
-                Array.prototype.forEach.call(tbody.rows, function (tr) { labelRow(tr, labels); });
+                Array.prototype.forEach.call(tbody.rows, function (tr) {
+                    if (roles) compactRow(tr, labels, roles);
+                    else labelRow(tr, labels);
+                });
             };
             relabel();
             // Rows added later (e.g. items added to a bill) get labels too.
