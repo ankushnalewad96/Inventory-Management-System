@@ -2333,3 +2333,9 @@ select.form-control option[value="other"] {
 @media (max-width: 480px) {
     .column-map-row { grid-template-columns: 1fr; }
 }
+
+/* "Upload Bill" is a <label> for the file box (opens the picker with no script) */
+label.upload-bill-btn { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; margin: 0; }
+label.upload-bill-btn.is-busy { opacity: 0.6; cursor: wait; pointer-events: none; }
+/* Hidden but still "there", so every browser lets the label open it */
+.bill-file-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; opacity: 0; }

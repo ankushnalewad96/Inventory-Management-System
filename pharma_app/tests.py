@@ -6349,3 +6349,15 @@ class SignupPageRendersTests(TestCase):
         response = self.client.get(reverse("signup"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f'value="{active_shop_type_choices()[0][0]}"')
+
+
+class UploadBillButtonTests(BaseTestData):
+    """"Upload Bill" opens the file picker without a script click (label tied to the file box)."""
+
+    def test_button_is_label_for_file_box(self):
+        self.client.login(username="shopa", password=self.password)
+        response = self.client.get(reverse("add_new_order"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<label for="billFileInput" class="upload-bill-btn ai" id="uploadBillBtn"')
+        self.assertContains(response, 'id="billFileInput" class="bill-file-input"')
+        self.assertNotContains(response, 'id="billFileInput" style="display:none;"')

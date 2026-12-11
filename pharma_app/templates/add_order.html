@@ -25,12 +25,12 @@
     <div class="form-header">
         <h2><i class="fas fa-file-invoice"></i>{% translate "Purchase Order Details" %}</h2>
         <div>
-            <button type="button" class="upload-bill-btn ai" id="uploadBillBtn"
+            <label for="billFileInput" class="upload-bill-btn ai" id="uploadBillBtn" role="button" tabindex="0"
                     title="{% translate "Upload the supplier's bill: photo, PDF or Excel / CSV file. The form fills itself for you to check." %}">
                 <i class="fas fa-file-import"></i> {% translate "Upload Bill" %} <span class="ai-chip">{% translate "Photo · PDF · Excel" %}</span>
-            </button>
+            </label>
             <span id="billFileName" style="margin-left:8px;font-size:13px;color:var(--text-muted);"></span>
-            <input type="file" id="billFileInput" style="display:none;" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+            <input type="file" id="billFileInput" class="bill-file-input" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
         </div>
         
     </div>
@@ -3177,6 +3177,21 @@ document.addEventListener('DOMContentLoaded', function () {
         return bestScore >= minimum ? best : null;
     }
 
+    function setUploadBusy(busy) {
+        billFileInput.disabled = busy;
+        uploadBillBtn.classList.toggle('is-busy', busy);
+        uploadBillBtn.setAttribute('aria-disabled', busy ? 'true' : 'false');
+    }
+
+    // A step that may hang (slow download, stuck reader) gives up after `ms`.
+    function withTimeout(promise, ms, reason) {
+        return new Promise(function (resolve, reject) {
+            const timer = setTimeout(function () { reject(new Error(reason)); }, ms);
+            promise.then(function (v) { clearTimeout(timer); resolve(v); },
+                         function (e) { clearTimeout(timer); reject(e); });
+        });
+    }
+
     function currentShopId() {
         const shop = document.getElementById('retailerSelect');
         return shop ? shop.value : null;   // null = retailer user (one shop)
@@ -3409,10 +3424,11 @@ document.addEventListener('DOMContentLoaded', function () {
     async function scanBill(file) {
         if (currentShopId() === '') {
             showScanPanel('error', '<i class="fas fa-circle-exclamation"></i> ' + gettext('Choose the retailer first, then upload the bill.'));
+            billFileInput.value = '';   // so choosing the same file again works
             return;
         }
 
-        uploadBillBtn.disabled = true;
+        setUploadBusy(true);
         billFileName.textContent = file.name || '';
         showScanPanel('busy', '<i class="fas fa-spinner fa-spin"></i> ' +
             gettext('Reading the bill with AI... this takes 10 to 30 seconds.'));
@@ -3431,7 +3447,7 @@ document.addEventListener('DOMContentLoaded', function () {
         } catch (error) {
             data = { success: false, message: gettext('No internet connection. Please try again.') };
         } finally {
-            uploadBillBtn.disabled = false;
+            setUploadBusy(false);
             billFileInput.value = '';
         }
 
@@ -3537,18 +3553,24 @@ document.addEventListener('DOMContentLoaded', function () {
         if (typeof window.__billOcrForTests === 'function') return window.__billOcrForTests(canvas);
         if (!ocrWorker) {
             progress(gettext('Getting the photo reader ready (first time only, about 10 MB)...'));
-            await loadScript(TESSERACT_URL);
-            ocrWorker = await window.Tesseract.createWorker('eng', 1, {
+            await withTimeout(loadScript(TESSERACT_URL), 60000, 'script');
+            ocrWorker = await withTimeout(window.Tesseract.createWorker('eng', 1, {
                 logger: function (m) {
                     if (m.status === 'recognizing text') {
                         progress(interpolate(gettext('Reading the photo on your phone... %s%'), [Math.round(m.progress * 100)]));
                     }
                 },
-            });
+            }), 120000, 'script');
             await ocrWorker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
         }
         progress(gettext('Reading the photo on your phone...'));
-        const result = await ocrWorker.recognize(canvas, {}, { blocks: true, text: false });
+        let result;
+        try {
+            result = await withTimeout(ocrWorker.recognize(canvas, {}, { blocks: true, text: false }), 150000, 'slow');
+        } catch (error) {
+            if (error && error.message === 'slow') { try { ocrWorker.terminate(); } catch (e) { /* already gone */ } ocrWorker = null; }
+            throw error;
+        }
         const words = [];
         ((result.data && result.data.blocks) || []).forEach(function (block, b) {
             (block.paragraphs || []).forEach(function (para, p) {
@@ -3617,12 +3639,13 @@ document.addEventListener('DOMContentLoaded', function () {
     async function importBill(file, mapping, remember) {
         if (currentShopId() === '') {
             showScanPanel('error', '<i class="fas fa-circle-exclamation"></i> ' + gettext('Choose the retailer first, then upload the bill.'));
+            billFileInput.value = '';   // so choosing the same file again works
             return;
         }
         const progress = function (text) {
             showScanPanel('busy', '<i class="fas fa-spinner fa-spin"></i> ' + escapeHtml(text));
         };
-        uploadBillBtn.disabled = true;
+        setUploadBusy(true);
         billFileName.textContent = file.name || '';
 
         let data = null;
@@ -3668,9 +3691,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 ? gettext('This photo could not be opened. Take the photo again (JPG or PNG).')
                 : error && error.message === 'script'
                     ? gettext('The photo reader could not be downloaded. Check the internet and try again.')
+                    : error && error.message === 'slow'
+                        ? gettext('Reading this photo is taking too long. Try a clearer, closer photo of the bill, or upload the PDF / Excel file.')
                     : gettext('No internet connection. Please try again.') };
         } finally {
-            uploadBillBtn.disabled = false;
+            setUploadBusy(false);
             billFileInput.value = '';
         }
 
@@ -3731,7 +3756,14 @@ document.addEventListener('DOMContentLoaded', function () {
     if (manualProductBtn) manualProductBtn.addEventListener('click', function () { pendingNewProductRow = null; });
 
     if (uploadBillBtn && billFileInput) {
-        uploadBillBtn.addEventListener('click', function () { billFileInput.click(); });
+        // The button is a <label for="billFileInput">: tapping it opens the file picker by
+        // itself (no script click, which some phone / in-app browsers block).
+        uploadBillBtn.addEventListener('keydown', function (event) {
+            if ((event.key === 'Enter' || event.key === ' ') && !billFileInput.disabled) {
+                event.preventDefault();
+                billFileInput.click();
+            }
+        });
         billFileInput.addEventListener('change', function () {
             if (billFileInput.files.length) importBill(billFileInput.files[0]);
         });

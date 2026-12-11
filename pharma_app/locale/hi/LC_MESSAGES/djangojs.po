@@ -712,3 +712,6 @@ msgstr "कृपया सही 6 अंकों का पिन कोड �
 
 msgid "Please accept the terms to continue."
 msgstr "आगे बढ़ने के लिए कृपया शर्तें स्वीकार करें।"
+
+msgid "Reading this photo is taking too long. Try a clearer, closer photo of the bill, or upload the PDF / Excel file."
+msgstr "इस फ़ोटो को पढ़ने में बहुत समय लग रहा है। बिल की साफ़ और पास से फ़ोटो लें, या PDF / Excel फ़ाइल अपलोड करें।"
