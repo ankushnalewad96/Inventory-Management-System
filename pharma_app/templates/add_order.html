@@ -3494,6 +3494,70 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // Scanned PDFs: the free PDF reader (pdf.js) draws the pages on the phone, then the
+    // photo reader reads them. Downloaded only the first time a scanned PDF is uploaded.
+    const PDFJS_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/pdf.min.mjs';
+    const PDFJS_WORKER_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/pdf.worker.min.mjs';
+    const SCANNED_PDF_PAGES = 3;      // bills rarely run longer; keeps phones fast
+    let pdfjsLib = null;
+    const scannedPdfs = new WeakSet();   // PDFs the server said are pictures
+
+    function isPdf(file) {
+        return file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+    }
+
+    async function loadPdfReader() {
+        if (!pdfjsLib) {
+            let lib;
+            try {
+                lib = await withTimeout(import(PDFJS_URL), 60000, 'script');
+            } catch (error) {
+                throw new Error('script');   // not downloaded (no internet / blocked)
+            }
+            lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+            pdfjsLib = lib;
+        }
+        return pdfjsLib;
+    }
+
+    // Pages of a scanned PDF -> one tall canvas (about 2400px wide), like a phone photo.
+    async function pdfToCanvas(file) {
+        const lib = await loadPdfReader();
+        let doc;
+        try {
+            doc = await withTimeout(lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, 60000, 'pdf');
+        } catch (error) {
+            throw new Error('pdf');
+        }
+        const pages = [];
+        for (let n = 1; n <= Math.min(doc.numPages, SCANNED_PDF_PAGES); n++) {
+            const page = await doc.getPage(n);
+            const base = page.getViewport({ scale: 1 });
+            const viewport = page.getViewport({ scale: Math.min(4, 2400 / base.width) });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(viewport.width);
+            canvas.height = Math.round(viewport.height);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await withTimeout(page.render({ canvasContext: ctx, viewport: viewport }).promise, 60000, 'pdf');
+            pages.push(canvas);
+        }
+        try { doc.destroy(); } catch (e) { /* ignore */ }
+        if (!pages.length) throw new Error('pdf');
+        if (pages.length === 1) return pages[0];
+        const width = Math.max.apply(null, pages.map(function (c) { return c.width; }));
+        const sheet = document.createElement('canvas');
+        sheet.width = width;
+        sheet.height = pages.reduce(function (h, c) { return h + c.height; }, 0);
+        const ctx = sheet.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, sheet.width, sheet.height);
+        let y = 0;
+        pages.forEach(function (c) { ctx.drawImage(c, 0, y); y += c.height; });
+        return sheet;
+    }
+
     function loadImage(file) {
         return new Promise(function (resolve, reject) {
             const url = URL.createObjectURL(file);
@@ -3506,10 +3570,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Photo -> canvas (largest side <= maxSide); clean = greyscale + stronger contrast for reading.
     function photoCanvas(img, maxSide, clean) {
-        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        const srcW = img.naturalWidth || img.width, srcH = img.naturalHeight || img.height;
+        const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
         const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.naturalWidth * scale);
-        canvas.height = Math.round(img.naturalHeight * scale);
+        canvas.width = Math.round(srcW * scale);
+        canvas.height = Math.round(srcH * scale);
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         if (clean) {
@@ -3658,11 +3723,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (remember) body.append('remember_columns', '1');
             }
 
-            if (isPhoto(file)) {
+            const scannedPdf = isPdf(file) && scannedPdfs.has(file);
+            if (isPhoto(file) || scannedPdf) {
                 // Same photo again (after matching columns): reuse what the phone already read.
                 if (!lastUpload || lastUpload.file !== file || !lastUpload.ocrWords) {
-                    progress(gettext('Opening the photo...'));
-                    const img = await loadImage(file);
+                    let img;
+                    if (scannedPdf) {
+                        progress(gettext('This PDF is a scanned picture. Opening its pages on your phone...'));
+                        img = await pdfToCanvas(file);
+                    } else {
+                        progress(gettext('Opening the photo...'));
+                        img = await loadImage(file);
+                    }
                     const qrText = await readQrOnPhone(img);
                     const words = await readTextOnPhone(photoCanvas(img, 2400, true), progress);
                     const upload = await new Promise(function (resolve) {
@@ -3693,10 +3765,20 @@ document.addEventListener('DOMContentLoaded', function () {
                     ? gettext('The photo reader could not be downloaded. Check the internet and try again.')
                     : error && error.message === 'slow'
                         ? gettext('Reading this photo is taking too long. Try a clearer, closer photo of the bill, or upload the PDF / Excel file.')
+                    : error && error.message === 'pdf'
+                        ? gettext('This PDF could not be opened. Take a photo of the bill instead.')
                     : gettext('No internet connection. Please try again.') };
         } finally {
             setUploadBusy(false);
             billFileInput.value = '';
+        }
+
+        // Scanned PDF (a picture inside a PDF): read the pages on the phone instead.
+        const scannedReply = data && (data.scanned || (data.bill && data.bill.scanned));
+        const gotItems = data && data.success && data.bill && data.bill.items && data.bill.items.length;
+        if (scannedReply && !gotItems && isPdf(file) && !scannedPdfs.has(file)) {
+            scannedPdfs.add(file);
+            return importBill(file, mapping, remember);
         }
 
         if (!data || !data.success) {

@@ -44,7 +44,9 @@ SYNONYMS = {
     "hsn": ["hsn", "hsn code", "hsn/sac", "hsn sac", "hsncode"],
     "batch": ["batch no", "batch", "batch number", "b no", "bno", "lot", "lot no"],
     "expiry": ["expiry", "expiry date", "exp", "exp date", "expdt", "exp dt", "use before", "best before"],
-    "quantity": ["qty", "quantity", "qnty", "billed qty", "sale qty", "nos"],
+    "quantity": ["qty", "quantity", "qnty", "billed qty", "sale qty", "nos",
+                 # how photo / scan readers often misread "Qty"
+                 "aty", "oty", "0ty", "gty", "qly", "qtv", "qiy", "qty."],
     "free_quantity": ["free", "free qty", "fqty", "f qty", "sch", "scheme", "sch qty", "bonus", "fq", "free goods"],
     "mrp": ["mrp", "m r p", "mrp rs", "list price"],
     "rate": ["rate", "ptr", "pur rate", "purchase rate", "unit price", "price", "net rate", "rate rs", "cost", "pts", "s rate"],
@@ -87,7 +89,11 @@ MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", 
 
 
 class ImportProblem(Exception):
-    """A problem to show to the user."""
+    """A problem to show to the user. `code` lets the page react (e.g. "scanned_pdf")."""
+
+    def __init__(self, message, code=None):
+        super().__init__(message)
+        self.code = code
 
 
 def _(text):
@@ -806,10 +812,14 @@ def import_bill(data, filename="", ocr_words=None, mapping=None, own_gstins=()):
                 break
         if len(words) < 15:
             if qr:
-                result = {"source": "pdf", "items": [], "columns": [], "preview": [], "needs_mapping": False,
+                # Scanned PDF with an e-invoice QR: the QR gives the totals; the page then
+                # reads the items from the picture on the phone (scanned=True).
+                result = {"source": "pdf", "items": [], "columns": [], "preview": [], "needs_mapping": False, "scanned": True,
                           "supplier_name": None, "supplier_gstin": None, "bill_number": None, "bill_date": None, "total_amount": None}
             else:
-                raise ImportProblem(_("This PDF is a scanned picture, so its text cannot be read here. Take a photo of the bill instead."))
+                # The page turns the PDF pages into a picture and reads it on the phone.
+                raise ImportProblem(_("This PDF is a scanned picture, so its text cannot be read here. Take a photo of the bill instead."),
+                                    code="scanned_pdf")
         else:
             header, rows, above, all_lines = table_from_words(words)
             result = finish(header, rows, above, all_lines, mapping, own_gstins, "pdf")

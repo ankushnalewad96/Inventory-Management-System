@@ -6920,7 +6920,8 @@ def purchase_bill_import(request):
                                                      mapping=saved.value["columns"], own_gstins=own_gstins)
                     result["remembered_columns"] = True
     except bill_import.ImportProblem as exc:
-        return JsonResponse({"success": False, "message": gettext(str(exc))}, status=422)
+        return JsonResponse({"success": False, "message": gettext(str(exc)),
+                             "scanned": getattr(exc, "code", None) == "scanned_pdf"}, status=422)
     except Exception:
         logger.exception("Bill import failed")
         return JsonResponse({"success": False, "message": gettext("This file could not be read. Check that it is a bill, then try again.")}, status=422)
@@ -6950,7 +6951,8 @@ def purchase_bill_import(request):
                 item["known_product"] = names[ids[key]]
 
     if not result.get("is_bill"):
-        return JsonResponse({"success": False, "message": gettext("No bill items could be read. Use a clear, straight photo of the whole bill, or a PDF.")}, status=422)
+        return JsonResponse({"success": False, "scanned": bool(result.get("scanned")),
+                             "message": gettext("No bill items could be read. Use a clear, straight photo of the whole bill, or a PDF.")}, status=422)
 
     return JsonResponse({"success": True, "bill": result})
 

@@ -715,3 +715,9 @@ msgstr "आगे बढ़ने के लिए कृपया शर्त�
 
 msgid "Reading this photo is taking too long. Try a clearer, closer photo of the bill, or upload the PDF / Excel file."
 msgstr "इस फ़ोटो को पढ़ने में बहुत समय लग रहा है। बिल की साफ़ और पास से फ़ोटो लें, या PDF / Excel फ़ाइल अपलोड करें।"
+
+msgid "This PDF is a scanned picture. Opening its pages on your phone..."
+msgstr "यह PDF एक स्कैन की हुई तस्वीर है। इसके पेज आपके फ़ोन पर खोले जा रहे हैं..."
+
+msgid "This PDF could not be opened. Take a photo of the bill instead."
+msgstr "यह PDF खुल नहीं सका। इसकी जगह बिल की फ़ोटो लें।"

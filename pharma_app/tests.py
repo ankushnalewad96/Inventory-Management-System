@@ -6179,6 +6179,29 @@ class PurchaseBillImportTests(BaseTestData):
     def post(self, data, name="bill.csv", **extra):
         return self.client.post(self.url, {"bill": SimpleUploadedFile(name, data), **extra})
 
+    def test_scanned_pdf_is_flagged_so_the_phone_reads_it(self):
+        import io
+        from PIL import Image
+
+        buffer = io.BytesIO()
+        Image.new("RGB", (800, 600), "white").save(buffer, "PDF")   # a picture inside a PDF, no text
+        response = self.post(buffer.getvalue(), name="scan.pdf")
+        self.assertEqual(response.status_code, 422)
+        self.assertTrue(response.json()["scanned"])
+
+    def test_misread_qty_heading_still_found(self):
+        from . import bill_import
+
+        words, x = [], 0
+        rows = [["Product", "aty", "Rate", "Amount"], ["DOLO 650 TAB", "10", "24.50", "245.00"], ["PAN 40 TAB", "20", "112.00", "2240.00"]]
+        for line, row in enumerate(rows):
+            for col, text in enumerate(row):
+                x0 = col * 300
+                words.append({"text": text, "x0": x0, "x1": x0 + 120, "y0": line * 40, "y1": line * 40 + 25, "line": f"1-1-{line}"})
+        result = bill_import.import_bill(b"", "bill.jpg", ocr_words=words)
+        self.assertFalse(result.get("needs_mapping"))
+        self.assertEqual([i["quantity"] for i in result["items"]], [10, 20])
+
     def test_reads_csv(self):
         response = self.post(self.CSV)
         self.assertEqual(response.status_code, 200, response.content)
