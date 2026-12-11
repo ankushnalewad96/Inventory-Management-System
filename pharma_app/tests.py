@@ -6338,3 +6338,14 @@ class SignupTrialTests(BaseTestData):
         self.assertEqual(retailer.access_state, "expired")
         retailer.paid_until = today + timedelta(days=10)
         self.assertEqual((retailer.access_state, retailer.access_days_left), ("paid", 10))
+
+
+class SignupPageRendersTests(TestCase):
+    """The sign-up page loads every template filter it uses (it once failed with a 500)."""
+
+    def test_signup_page_lists_shop_types(self):
+        from .shop_services import active_shop_type_choices
+
+        response = self.client.get(reverse("signup"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'value="{active_shop_type_choices()[0][0]}"')
