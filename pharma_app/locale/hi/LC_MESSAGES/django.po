@@ -4091,3 +4091,9 @@ msgstr "यह फ़ाइल खाली है।"
 
 msgid "Upload the supplier's bill: photo, PDF or Excel / CSV file. The form fills itself for you to check."
 msgstr "सप्लायर का बिल अपलोड करें: फोटो, PDF या Excel / CSV फ़ाइल। फ़ॉर्म अपने आप भर जाएगा, आप जाँच लें।"
+
+msgid "Sale price"
+msgstr "बिक्री दाम"
+
+msgid "Purchase price"
+msgstr "खरीद दाम"

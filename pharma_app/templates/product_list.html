@@ -148,7 +148,7 @@
     </div>
 
     <div class="table-wrap">
-        <table class="data-table">
+        <table class="data-table no-m-cards">
             <thead>
                 <tr>
                     <th>{% translate "Product" %}</th>
@@ -170,7 +170,7 @@
             </thead>
             <tbody>
                 {% for product in products %}
-                <tr>
+                <tr id="prow-{{ product.id }}">
                     <td>
                         <div class="product-info">
                             <span class="product-name">{{ product.product_name }}</span>
@@ -286,6 +286,57 @@
             </tbody>
         </table>
     </div>
+
+    <!-- Phone: one compact card per product (tap for full details) -->
+    <div class="p-cards">
+        {% for product in products %}
+        <div class="p-card{% if not product.is_active %} inactive{% endif %}" role="button" tabindex="0"
+             data-id="{{ product.id }}" onclick="openProductCard(this)" onkeydown="if (event.key === 'Enter') openProductCard(this)">
+            <div class="p-card-top">
+                <div class="p-card-name">{{ product.product_name }}</div>
+                {% if not product.is_active %}
+                    <span class="p-chip muted">{% translate "Inactive" %}</span>
+                {% elif product.current_stock == 0 %}
+                    <span class="p-chip danger">{% translate "Out of stock" %}</span>
+                {% elif product.current_stock <= product.minimum_stock %}
+                    <span class="p-chip warning">{% translate "Low stock" %}</span>
+                {% endif %}
+            </div>
+            <div class="p-card-meta">
+                {{ product.brand.brand_name|default:"—" }} · {{ product.category.category_name|default:"—" }}{% if product.mrp is not None %} · MRP ₹{{ product.mrp }}{% endif %}{% if request.user.is_superuser %} · {{ product.retailer.shop_name }}{% endif %}
+            </div>
+            <div class="p-card-numbers">
+                <div>
+                    <span class="p-label">{% translate "Sale price" %}</span>
+                    <span class="p-value">₹{{ product.selling_price }}</span>
+                </div>
+                <div>
+                    <span class="p-label">{% translate "Purchase price" %}</span>
+                    <span class="p-value">₹{{ product.purchase_price }}</span>
+                </div>
+                <div>
+                    <span class="p-label">{% translate "In stock" %}</span>
+                    <span class="p-value stock {% if product.current_stock == 0 %}low{% elif product.current_stock <= product.minimum_stock %}medium{% else %}high{% endif %}">{{ product.current_stock|qty_unit:product.unit.short_name }}</span>
+                </div>
+            </div>
+            <button type="button" class="p-card-delete" title="{% translate "Delete" %}" aria-label="{% translate "Delete" %}"
+                    data-url="{% url 'delete_product' product.id %}" data-name="{{ product.product_name|escapejs }}"
+                    onclick="event.stopPropagation(); handleDelete(this)">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <h3>{% translate "No Products Found" %}</h3>
+            <p>{% translate "Get started by adding your first product to the inventory." %}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <a href="{% url 'add_product' %}" class="p-fab" aria-label="{% translate "Add Product" %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        {% translate "Add Product" %}
+    </a>
 
 <!-- Modal Overlay -->
 <div class="modal-overlay" id="productModal">
@@ -669,10 +720,16 @@
     }
 
     // Delete handler
+    // Phone card tapped: open the same details window as the table's "View" button.
+    window.openProductCard = function (card) {
+        const view = document.querySelector('#prow-' + card.dataset.id + ' .action-btn.view');
+        if (view) view.click();
+    };
+
     async function handleDelete(btn) {
         const url = btn.dataset.url;
         const name = btn.dataset.name;
-        const row = btn.closest('tr');
+        const row = btn.closest('tr, .p-card');
 
         if (!confirm(`Are you sure you want to delete "${name}"?`)) {
             return;
