@@ -279,7 +279,8 @@ def columns_for(header_cells, mapping=None):
 
 # "RS93" (MRP written in the product name, as Marg bills do) as the photo reader
 # may give it: "RS93", "R593", "RSS3", "$93", "S93".
-NAME_MRP_TAIL = re.compile(r"^\s*(?:R\s*[S5$]{1,2}|[S$])\s*\.?\s*[\dOoSIl]", re.I)
+NAME_MRP_TAIL = re.compile(r"^\s*R\s*[S5$]{1,2}\s*\.?\s*[\dOoSIl]", re.I)            # "RS93", "R593"
+LOOSE_MRP_TAIL = re.compile(r"^\s*[S$]{1,2}\s*[\dOoIl]{1,4}\s*$")                   # "S93", "$93" (no decimals)
 NAME_MRP = re.compile(r"\bR[S5$]\.?\s*(\d{1,5}(?:\.\d{1,2})?)(?![\d.])", re.I)
 CHARGE_LINE = re.compile(
     r"^\s*(?:packing|packaging|forwarding|freight|transport(?:ation)?|cartage|courier|delivery|handling|"
@@ -288,10 +289,34 @@ QTY_UNIT = re.compile(r"^\s*[\d.,]+\s*([A-Za-z]{1,6})\.?\s*$")
 SERIAL = re.compile(r"^(?:\d{1,3}[.)]?\s+(?=\S)|[\dSsIilOo|]{1,3}\)\s*)")
 
 
+def _writes_mrp_in_names(rows, by_field):
+    """
+    True when this bill writes the MRP in the product names ("... RS93"), as many
+    Marg / Busy bills do: most item rows show "RS<number>" in the name or the
+    MRP cell, and almost no MRP cell holds a plain price ("93.00").
+    """
+
+    if "mrp" not in by_field or "name" not in by_field:
+        return False
+    tails = plain = item_rows = 0
+    for cells in rows:
+        name = str(cells[by_field["name"]] if by_field["name"] < len(cells) else "")
+        mrp_cell = str(cells[by_field["mrp"]] if by_field["mrp"] < len(cells) else "")
+        if not re.search(r"[A-Za-z]{2}", name):
+            continue
+        item_rows += 1
+        if NAME_MRP.search(name) or NAME_MRP_TAIL.match(mrp_cell):
+            tails += 1
+        elif re.fullmatch(r"\s*\d[\d,]*\.\d{1,2}\s*", mrp_cell):
+            plain += 1
+    # Most lines say so, and the MRP column holds (almost) no real prices.
+    return tails >= 2 and tails >= 0.3 * item_rows and plain * 2 <= tails
+
+
 def _name_tail(text):
     """'R593' / '$93' / 'S93' (the end of the product name) -> 'RS93'."""
 
-    rest = re.sub(r"^\s*(?:R\s*[S5$]{1,2}|[S$])\s*\.?\s*", "", text, flags=re.I)
+    rest = re.sub(r"^\s*(?:R\s*[S5$]{1,2}|[S$]{1,2})\s*\.?\s*", "", text, flags=re.I)
     rest = rest.translate(str.maketrans({"O": "0", "o": "0", "S": "5", "I": "1", "l": "1"}))
     return "RS" + rest.strip()
 
@@ -300,6 +325,7 @@ def records_from_rows(rows, columns):
     """Data rows (lists of cell values) -> dicts by field, until a totals row."""
 
     by_field = {c["field"]: c["index"] for c in columns if c["field"] and c["field"] != "skip"}
+    name_mrp_bill = _writes_mrp_in_names(rows, by_field)
     records = []
     for cells in rows:
         cells = list(cells)
@@ -307,7 +333,8 @@ def records_from_rows(rows, columns):
         # heading: it belongs to the name (the MRP is read from it later).
         if "name" in by_field and "mrp" in by_field and by_field["mrp"] < len(cells):
             mrp_cell = str(cells[by_field["mrp"]] or "")
-            if mrp_cell and NAME_MRP_TAIL.match(mrp_cell) and by_field["name"] < len(cells):
+            tail = NAME_MRP_TAIL.match(mrp_cell) or (name_mrp_bill and LOOSE_MRP_TAIL.match(mrp_cell))
+            if mrp_cell and tail and by_field["name"] < len(cells):
                 cells[by_field["name"]] = f"{cells[by_field['name']] or ''} {_name_tail(mrp_cell)}".strip()
                 cells[by_field["mrp"]] = ""
         get = lambda f: cells[by_field[f]] if f in by_field and by_field[f] < len(cells) else None
@@ -375,22 +402,23 @@ def _unit_from_qty(value):
 
 def choose_mrp(column_mrp, name, rate):
     """
-    MRP from the MRP column, or from the product name ("... RS93", as Marg bills
-    write it). An MRP below the purchase rate cannot be right (usually the name
-    read as a number, or a per-piece MRP on a per-box rate): left empty.
+    MRP from the MRP column, as before. When the product name also carries an
+    MRP ("... RS93", as Marg / Busy bills write it) and the column value is
+    missing or clearly not an MRP (below the purchase rate, or a misread like
+    593 for 93), the name's MRP is used. The name's MRP is only trusted when it
+    fits the rate (not below it, not more than 6 times it: a per-piece MRP on a
+    per-box rate is left out).
     """
-
-    def possible(value):
-        return value is not None and value > 0 and (not rate or value >= rate * 0.9)
 
     found = NAME_MRP.findall(name or "")
     from_name = to_number(found[-1]) if found else None
-    if from_name is not None and rate and from_name > rate * 6:
-        from_name = None          # digits from another column stuck to it ("RS1242" for RS42)
-    if from_name is not None and possible(from_name) and (column_mrp is None or column_mrp != from_name):
-        if column_mrp is None or not possible(column_mrp) or column_mrp > from_name * 3:
-            return from_name
-    return column_mrp if possible(column_mrp) else None
+    if from_name is not None and rate and not (rate * 0.9 <= from_name <= rate * 6):
+        from_name = None
+    if from_name is None or column_mrp == from_name:
+        return column_mrp
+    if column_mrp is None or (rate and column_mrp < rate * 0.9) or column_mrp > from_name * 3:
+        return from_name
+    return column_mrp
 
 
 def clean_batch(value):
@@ -478,7 +506,7 @@ def details_from_lines(lines, own_gstins=()):
     m = BILL_NO.search(text)
     if m:
         bill_number = m.group(1).strip(" .-")
-        bill_number = re.sub(r"(?<=[A-Za-z])[OoQ@](?=\d)", "0", bill_number)
+        bill_number = re.sub(r"(?<=[A-Za-z])[Q@](?=\d)", "0", bill_number)
     bill_date = None
     for m in DATE_LABEL.finditer(text):
         bill_date = to_date(re.sub(r"\s+", "", m.group(1)) if re.match(r"\d", m.group(1)) else m.group(1))

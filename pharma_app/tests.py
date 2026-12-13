@@ -6539,6 +6539,33 @@ class MargBillReadingTests(SimpleTestCase):
 
         self.assertEqual(bill_import.choose_mrp(33.6, "DOLO-650 TAB", 22), 33.6)
         self.assertEqual(bill_import.choose_mrp(80, "GENERIC TAB", 10), 80)        # generics: big margin is real
-        self.assertIsNone(bill_import.choose_mrp(8, "AMRUTANJAN", 80))             # below the rate: not an MRP
+        self.assertEqual(bill_import.choose_mrp(12, "CROCIN STRIP", 110), 12)     # per-strip MRP, box rate: kept
+        self.assertEqual(bill_import.choose_mrp(8, "AMRUTANJAN RS110", 80), 110)   # name MRP fixes a misread
+        self.assertEqual(bill_import.choose_mrp(593, "LOVINGLE S8 RS93", 65), 93)
         self.assertFalse(bill_import.CHARGE_LINE.search("HANDLING GLOVES"))
         self.assertTrue(bill_import.CHARGE_LINE.search("Packing & Forwarding Charges"))
+
+    def test_rules_decided_per_bill(self):
+        """'S93' is a name's MRP only on a bill that writes MRPs in names; a normal bill is read as before."""
+
+        header = [("S.", 10), ("Description", 50), ("MRP", 470), ("Qty", 600), ("Rate", 720), ("Amt", 860)]
+
+        def items(rows):
+            from . import bill_import
+
+            words = self.words([[("A", 300), ("TRADERS", 340)], header] + rows)
+            return {i["name"]: i["mrp"] for i in bill_import.import_bill(b"", "b.jpg", ocr_words=words)["items"]}
+
+        marg = items([
+            [("1)", 10), ("LOVINGLE", 50), ("S8", 160), ("S93", 470), ("6", 600), ("65.00", 720), ("390.00", 860)],
+            [("2)", 10), ("ZANDU", 50), ("RS135", 470), ("6", 600), ("109.00", 720), ("654.00", 860)],
+            [("3)", 10), ("TIGER", 50), ("BALM", 120), ("RS47", 470), ("2", 600), ("40.00", 720), ("80.00", 860)],
+        ])
+        self.assertEqual(marg["LOVINGLE S8 RS93"], 93)
+
+        chemist = items([
+            [("1)", 10), ("SHELCAL", 50), ("110.00", 470), ("5", 600), ("80.00", 720), ("400.00", 860)],
+            [("2)", 10), ("CROCIN", 50), ("12.00", 470), ("5", 600), ("110.00", 720), ("550.00", 860)],
+            [("3)", 10), ("AZITHRAL", 50), ("132.00", 470), ("20", 600), ("90.00", 720), ("1800.00", 860)],
+        ])
+        self.assertEqual(chemist, {"SHELCAL": 110, "CROCIN": 12, "AZITHRAL": 132})   # per-strip MRP kept
