@@ -26,7 +26,7 @@
 
 
     <!-- Note: Changed action name to a more generic one if applicable, keep your exact url name if needed -->
-    <form method="POST" action="{% url 'add_new_supplier' %}" id="purchaseForm" enctype="multipart/form-data">
+    <form method="POST" action="{% url 'add_new_supplier' %}" id="purchaseForm" enctype="multipart/form-data" data-keep-form data-success-url="{% url 'supplier_list' %}">
         {% csrf_token %}
 
         <div class="form-body">

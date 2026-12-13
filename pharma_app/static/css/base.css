@@ -961,3 +961,20 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .trial-banner small { font-weight: 500; opacity: 0.8; }
 .trial-banner-soon { background: #fffbeb; border-color: #fde68a; color: #92400e; }
 @media (max-width: 768px) { .trial-banner { margin: 8px 10px 0; font-size: 13px; } }
+
+/* Form mistakes found by the server (jss/keep_form.js): shown at the top, typed data kept */
+.keep-form-error {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1.45;
+}
+.keep-form-invalid {
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+}

@@ -123,7 +123,7 @@
                                 <i class="fas fa-cart-arrow-down"></i>
                             </a>
                             {% elif quotation.converted_sale %}
-                            <a href="{% url 'sale_detail' quotation.converted_sale.id %}" class="action-icon-btn" title="Open sale {{ quotation.converted_sale.invoice_number }}" aria-label="{% translate "Open sale" %}">
+                            <a href="{% url 'sale_detail' quotation.converted_sale.id %}" class="action-icon-btn" title="{% translate "Open sale" %} {{ quotation.converted_sale.invoice_number }}" aria-label="{% translate "Open sale" %}">
                                 <i class="fas fa-receipt"></i>
                             </a>
                             {% endif %}

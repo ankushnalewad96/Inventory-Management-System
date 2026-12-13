@@ -35,7 +35,7 @@
         <div class="filter-group filter-text">
             <i class="fas fa-search"></i>
             <input type="text" name="search" class="filter-input" value="{{ search }}"
-                   placeholder="{% if kind == 'sale' %}Note no., invoice no. or customer...{% else %}Note no., bill no. or supplier...{% endif %}" aria-label="{% translate "Search returns" %}">
+                   placeholder="{% if kind == 'sale' %}{% translate "Note no., invoice no. or customer..." %}{% else %}{% translate "Note no., bill no. or supplier..." %}{% endif %}" aria-label="{% translate "Search returns" %}">
         </div>
         <div class="export-btns">
             <button type="submit" class="export-btn primary"><i class="fas fa-filter"></i> {% translate "Filter" %}</button>

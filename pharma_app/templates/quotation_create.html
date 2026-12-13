@@ -22,7 +22,7 @@
 {% endblock %}
 
 {% block body %}
-<form method="post" action="{% url 'quotation_create' %}" id="quotationForm" class="qt-form">
+<form method="post" action="{% url 'quotation_create' %}" id="quotationForm" class="qt-form" data-keep-form>
     {% csrf_token %}
 
     <section class="qt-card">
@@ -183,7 +183,7 @@
             '<td class="num"><input type="number" class="qt-input qt-discount" name="items[' + n + '][discount]" min="0" step="0.01" value="0"></td>' +
             '<td class="num qt-gst">0%</td>' +
             '<td class="num qt-amount">₹0.00</td>' +
-            '<td><button type="button" class="qt-remove" title="Remove item" aria-label="Remove item"><i class="fas fa-trash-alt"></i></button></td>';
+            '<td><button type="button" class="qt-remove" title="' + gettext('Remove item') + '" aria-label="' + gettext('Remove item') + '"><i class="fas fa-trash-alt"></i></button></td>';
         rowsBody.appendChild(tr);
 
         tr.querySelector('.qt-product').addEventListener('change', function () {

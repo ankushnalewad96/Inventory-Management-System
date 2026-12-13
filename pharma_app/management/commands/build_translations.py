@@ -34,7 +34,7 @@ SCRIPT = re.compile(r"<script\b[^>]*>(.*?)</script\s*>", re.S | re.I)
 JS_GETTEXT = re.compile(r"""\bgettext\(\s*'((?:[^'\\]|\\.)*)'\s*\)""")
 
 # Static scripts scanned for tr('...') / gettext('...') and ntr/ngettext('one', 'many', n).
-STATIC_SCRIPTS = ["jss/offline_sales.js"]
+STATIC_SCRIPTS = ["jss/offline_sales.js", "jss/keep_form.js"]
 JS_TR = re.compile(r"""\b(?:gettext|tr)\(\s*'((?:[^'\\]|\\.)*)'\s*\)""")
 JS_NTR = re.compile(r"""\b(?:ngettext|ntr)\(\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)*)'""")
 

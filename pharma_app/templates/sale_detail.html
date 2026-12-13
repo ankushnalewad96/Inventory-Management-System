@@ -170,14 +170,14 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>#</th>
-                    <th>{% translate "Product" %}</th>
-                    <th class="numeric">{% translate "Qty" %}</th>
-                    <th class="numeric">{% translate "Price" %}</th>
-                    <th class="numeric">MRP</th>
-                    <th class="numeric">{% translate "Disc." %}</th>
-                    <th class="numeric">GST %</th>
-                    <th class="numeric">{% translate "Amount" %}</th>
+                    <th data-m="hide">#</th>
+                    <th data-m="title">{% translate "Product" %}</th>
+                    <th data-m="num" class="numeric">{% translate "Qty" %}</th>
+                    <th data-m="num" class="numeric">{% translate "Price" %}</th>
+                    <th data-m="num" class="numeric">MRP</th>
+                    <th data-m="num" class="numeric">{% translate "Disc." %}</th>
+                    <th data-m="num" class="numeric">GST %</th>
+                    <th data-m="num" class="numeric">{% translate "Amount" %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -222,9 +222,9 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>{% translate "Date" %}</th>
-                    <th>{% translate "Receipt No." %}</th>
-                    <th class="numeric">{% translate "Amount" %}</th>
+                    <th data-m="title">{% translate "Date" %}</th>
+                    <th data-m="sub">{% translate "Receipt No." %}</th>
+                    <th data-m="num" class="numeric">{% translate "Amount" %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -254,12 +254,12 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>{% translate "Credit note" %}</th>
-                    <th>{% translate "Date" %}</th>
-                    <th>{% translate "Reason" %}</th>
-                    <th class="numeric">{% translate "Reduced due" %}</th>
-                    <th class="numeric">{% translate "Refunded" %}</th>
-                    <th class="numeric">{% translate "Total" %}</th>
+                    <th data-m="title">{% translate "Credit note" %}</th>
+                    <th data-m="sub1">{% translate "Date" %}</th>
+                    <th data-m="sub">{% translate "Reason" %}</th>
+                    <th data-m="num" class="numeric">{% translate "Reduced due" %}</th>
+                    <th data-m="num" class="numeric">{% translate "Refunded" %}</th>
+                    <th data-m="num" class="numeric">{% translate "Total" %}</th>
                 </tr>
             </thead>
             <tbody>

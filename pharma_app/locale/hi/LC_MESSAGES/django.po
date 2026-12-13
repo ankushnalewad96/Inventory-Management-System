@@ -4228,3 +4228,18 @@ msgstr "यूनिट एक शब्द होना चाहिए, जै
 
 msgid "Unit name is too long (20 characters at most)."
 msgstr "यूनिट का नाम बहुत लंबा है (ज़्यादा से ज़्यादा 20 अक्षर)।"
+
+msgid "Quantity of %(name)s to return"
+msgstr "%(name)s की वापसी की मात्रा"
+
+msgid "e.g. Damaged, wrong size, not needed"
+msgstr "जैसे: खराब, गलत साइज़, ज़रूरत नहीं"
+
+msgid "e.g. Damaged, expired, wrong item"
+msgstr "जैसे: खराब, एक्सपायर, गलत सामान"
+
+msgid "Note no., invoice no. or customer..."
+msgstr "नोट नं., बिल नं. या ग्राहक..."
+
+msgid "Note no., bill no. or supplier..."
+msgstr "नोट नं., बिल नं. या सप्लायर..."

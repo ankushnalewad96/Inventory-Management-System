@@ -19,6 +19,7 @@ from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
+from .form_replies import form_done, form_error
 from . import returns
 from .account_views import _scope
 from .models import Purchase, PurchaseReturn, Sale, SaleReturn
@@ -60,15 +61,14 @@ def sale_return_create(request, sale_id):
         except ValidationError as exc:
             error = _error_text(exc)
             logger.warning("Sale return failed. sale_id=%s user_id=%s error=%s", sale.id, request.user.id, error)
-            messages.error(request, error)
-            return redirect("sale_return_create", sale_id=sale.id)
+            return form_error(request, error, "sale_return_create", sale_id=sale.id)
 
         logger.info(
             "Sale return saved. credit_note=%s sale_id=%s total=%s user_id=%s",
             note.credit_note_number, sale.id, note.total, request.user.id,
         )
         messages.success(request, (gettext('Credit note %(credit_note_number)s saved for ₹%(total)s.') % {'credit_note_number': note.credit_note_number, 'total': note.total}))
-        return redirect("credit_note", return_id=note.id)
+        return form_done(request, "credit_note", return_id=note.id)
 
     lines = returns.returnable_sale_lines(sale)
 
@@ -97,15 +97,14 @@ def purchase_return_create(request, purchase_id):
         except ValidationError as exc:
             error = _error_text(exc)
             logger.warning("Purchase return failed. purchase_id=%s user_id=%s error=%s", purchase.id, request.user.id, error)
-            messages.error(request, error)
-            return redirect("purchase_return_create", purchase_id=purchase.id)
+            return form_error(request, error, "purchase_return_create", purchase_id=purchase.id)
 
         logger.info(
             "Purchase return saved. debit_note=%s purchase_id=%s total=%s user_id=%s",
             note.debit_note_number, purchase.id, note.total, request.user.id,
         )
         messages.success(request, (gettext('Debit note %(debit_note_number)s saved for ₹%(total)s.') % {'debit_note_number': note.debit_note_number, 'total': note.total}))
-        return redirect("debit_note", return_id=note.id)
+        return form_done(request, "debit_note", return_id=note.id)
 
     lines = returns.returnable_purchase_lines(purchase)
 

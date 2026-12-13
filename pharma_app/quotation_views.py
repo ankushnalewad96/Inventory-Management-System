@@ -32,6 +32,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from .form_replies import form_done, form_error
 from .models import Customer, Product, Quotation, QuotationItem
 from .pharmacy_views import feature_not_available, shops_with_feature
 from .quantities import QuantityError, format_quantity, parse_quantity
@@ -291,20 +292,19 @@ def quotation_create(request):
             messages.success(request, (gettext('Quotation %(quotation_number)s created.') % {'quotation_number': quotation.quotation_number}))
 
             if request.POST.get("action") == "save_print":
-                return redirect("quotation_print", quotation_id=quotation.id)
+                return form_done(request, "quotation_print", quotation_id=quotation.id)
 
-            return redirect("quotation_detail", quotation_id=quotation.id)
+            return form_done(request, "quotation_detail", quotation_id=quotation.id)
 
         except ValidationError as exc:
             error = " ".join(str(message) for message in exc.messages)
             logger.warning("Quotation validation failed. user_id=%s error=%s", request.user.id, error)
-            messages.error(request, error)
+            # Sent from the page in the background: the items typed stay on the page.
+            return form_error(request, error, "quotation_create")
 
         except IntegrityError:
             logger.exception("Quotation could not be saved. user_id=%s", request.user.id)
-            messages.error(request, gettext('Could not save the quotation. Please try again.'))
-
-        return redirect("quotation_create")
+            return form_error(request, gettext('Could not save the quotation. Please try again.'), "quotation_create")
 
     customers = (
         Customer.objects.filter(retailer__in=shops, is_active=True)

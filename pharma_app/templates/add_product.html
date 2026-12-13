@@ -20,7 +20,7 @@
 
 {% block body %}
     <!-- Form -->
-    <form id="addProductForm" method="POST" action="{% url 'add_product' %}" novalidate>
+    <form id="addProductForm" method="POST" action="{% url 'add_product' %}" novalidate data-success-url="{% url 'product_list' %}">
         {% csrf_token %}
 
         <div class="form-card">
@@ -1059,6 +1059,7 @@
             }
 
             // Show saving state
+            const savedButtonHtml = submitBtn.innerHTML;
             submitBtn.disabled = true;
             submitBtn.innerHTML = `
                 <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="animation: spin 1s linear infinite;">
@@ -1067,12 +1068,18 @@
                 Saving...
             `;
 
-            showToast(gettext('Product saved successfully! Redirecting...'), false);
-
-            // Submit to backend after brief delay
-            setTimeout(() => {
+            // Sent in the background: a mistake found by the server is shown at the
+            // top and everything typed stays; "saved" shows on the product list.
+            if (window.KeepForm) {
+                window.KeepForm.send(form, {
+                    onError: function () {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = savedButtonHtml;
+                    }
+                });
+            } else {
                 form.submit();
-            }, 800);
+            }
         });
     })();
 

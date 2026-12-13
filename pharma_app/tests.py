@@ -6645,3 +6645,50 @@ class UnitCleanupTests(BaseTestData):
         request = type("R", (), {"user": CustomUser.objects.get(username="admin")})()
         self.assertFalse(admin_view.has_delete_permission(request, self.unit))
         self.assertNotIn("delete_selected", admin_view.get_actions(type("R", (), {"user": request.user, "GET": {}, "POST": {}})()))
+
+
+# --------------------------------------------------------------------------
+# Forms that keep what was typed: the server answers a background send with
+# JSON, and an ordinary form post the old way (message + redirect).
+import json as _json  # noqa: E402
+
+from django.contrib.messages import get_messages  # noqa: E402
+from django.contrib.messages.storage.cookie import CookieStorage  # noqa: E402
+from django.test import RequestFactory  # noqa: E402
+
+from .form_replies import form_done, form_error  # noqa: E402
+
+
+class FormReplyTests(SimpleTestCase):
+    def _request(self, ajax):
+        headers = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"} if ajax else {}
+        request = RequestFactory().post("/x/", **headers)
+        request._messages = CookieStorage(request)
+        return request
+
+    def test_background_error_is_json_and_names_the_field(self):
+        response = form_error(self._request(True), "Enter a quantity.", "quotation_create", field="qty")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(_json.loads(response.content), {"success": False, "message": "Enter a quantity.", "field": "qty"})
+
+    def test_plain_error_still_redirects_with_a_message(self):
+        request = self._request(False)
+        response = form_error(request, "Enter a quantity.", "quotation_create")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], reverse("quotation_create"))
+        self.assertEqual([str(m) for m in get_messages(request)], ["Enter a quantity."])
+
+    def test_done_gives_the_next_page_either_way(self):
+        url = reverse("credit_note", kwargs={"return_id": 7})
+        reply = form_done(self._request(True), "credit_note", return_id=7)
+        self.assertEqual(_json.loads(reply.content), {"success": True, "redirect": url})
+        plain = form_done(self._request(False), "credit_note", return_id=7)
+        self.assertEqual((plain.status_code, plain["Location"]), (302, url))
+
+    def test_forms_that_keep_typed_data_are_marked(self):
+        from pathlib import Path
+        templates = Path(__file__).resolve().parent / "templates"
+        for name in ("add_supplier.html", "quotation_create.html", "return_form.html"):
+            self.assertIn("data-keep-form", (templates / name).read_text(encoding="utf-8"), name)
+        self.assertIn("KeepForm.send", (templates / "add_product.html").read_text(encoding="utf-8"))
+        self.assertIn("jss/keep_form.js", (templates / "base.html").read_text(encoding="utf-8"))

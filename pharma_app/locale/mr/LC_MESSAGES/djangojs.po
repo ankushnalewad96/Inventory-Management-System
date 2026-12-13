@@ -900,3 +900,6 @@ msgstr "या ओळींमध्ये पॅक आहे आणि ना�
 
 msgid "1 %s = %s %s"
 msgstr "1 %s = %s %s"
+
+msgid "Remove item"
+msgstr "काढा"

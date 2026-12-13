@@ -144,7 +144,7 @@
 <div class="table-container">
     <div class="table-header">
         <span class="table-title">{% translate "Product List" %}</span>
-        <span class="table-count">{{ products|length }} products found</span>
+        <span class="table-count">{% blocktranslate count counter=products|length %}{{ counter }} product found{% plural %}{{ counter }} products found{% endblocktranslate %}</span>
     </div>
 
     <div class="table-wrap">

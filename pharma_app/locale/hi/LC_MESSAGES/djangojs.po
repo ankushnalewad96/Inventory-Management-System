@@ -900,3 +900,6 @@ msgstr "इन लाइनों में पैक है और नाम �
 
 msgid "1 %s = %s %s"
 msgstr "1 %s = %s %s"
+
+msgid "Remove item"
+msgstr "हटाएँ"
