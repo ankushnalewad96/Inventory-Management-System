@@ -1168,6 +1168,10 @@ document.addEventListener('DOMContentLoaded', function () {
         option.dataset.mrp = product.mrp || '0';
         option.dataset.price = product.purchase_price || '0';
         option.dataset.unit = product.unit_id || '';
+        option.dataset.unitName = product.unit_name || '';
+        option.dataset.purchaseUnit = product.purchase_unit_id || '';
+        option.dataset.purchaseUnitName = product.purchase_unit_name || '';
+        option.dataset.factor = product.conversion_factor || '1';
         option.dataset.gst = product.gst || '0';
         // Just created: no supplier is linked yet, so never hide it.
         option.dataset.new = '1';
@@ -3315,7 +3319,16 @@ document.addEventListener('DOMContentLoaded', function () {
         const expiry = row.querySelector('.expiry-input');
         if (batch && !batch.disabled) setField(batch, item.batch);
         if (expiry && !expiry.disabled) setField(expiry, item.expiry);
-        if (expiry && !expiry.disabled && !item.expiry) notes.push(gettext('Expiry not readable on the bill. Please enter it.'));
+        if (expiry && !expiry.disabled) {
+            // Missing expiry: the box is highlighted (and counted once in the summary).
+            const missing = !item.expiry && !expiry.value;
+            expiry.classList.toggle('needs-input', missing);
+            if (missing && !expiry.dataset.watch) {
+                expiry.dataset.watch = '1';
+                expiry.addEventListener('input', function () { expiry.classList.toggle('needs-input', !expiry.value); });
+                expiry.addEventListener('change', function () { expiry.classList.toggle('needs-input', !expiry.value); });
+            }
+        }
     }
 
     // "Add as new product": open the product pop-up filled from the bill line;
@@ -3844,6 +3857,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 (report.unmatched > 1 ? '<br><button type="button" class="bsp-add-all"><i class="fas fa-layer-group"></i> ' +
                     interpolate(gettext('Add all %s as new products'), [report.unmatched]) + '</button>' : '') + '</li>';
         }
+        const needExpiry = document.querySelectorAll('#itemsBody .expiry-input.needs-input').length;
+        if (needExpiry) {
+            html += '<li class="warn">' + interpolate(gettext('Enter the expiry date for %s item(s): the boxes are highlighted.'), [needExpiry]) + '</li>';
+        }
         if (report.charges) {
             html += '<li class="info">' + interpolate(gettext('%s (%s) added to Transport Charge, not as items.'),
                 [escapeHtml((report.chargeNames || []).join(', ') || gettext('Charges')), money(report.charges)]) + '</li>';
@@ -3885,6 +3902,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function openAddAllProducts() {
         const rows = unmatchedBillRows();
         if (!rows.length) return;
+        const packs = packCandidates(rows);
         const categoryNames = Array.prototype.map.call(
             document.querySelectorAll('#categorySelect option'), function (o) { return o.value && o.value !== 'other' ? o.textContent.trim() : ''; }
         ).filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -3905,6 +3923,12 @@ document.addEventListener('DOMContentLoaded', function () {
             '<label class="aa-choice"><input type="radio" name="aaPrice" value="mrp" checked> ' + gettext('MRP (when the bill shows it), else purchase price + margin') + '</label>' +
             '<label class="aa-choice"><input type="radio" name="aaPrice" value="margin"> ' + gettext('Always purchase price + margin') + '</label>' +
             '<label class="aa-choice">' + gettext('Margin') + ' <input type="number" class="form-control aa-margin" value="10" min="0" step="0.5" style="width:90px"> %</label>' +
+            (packs.length ? '<label class="aa-label">' + gettext('Sold by the piece') + '</label>' +
+                '<p class="aa-note">' + gettext('These lines are packs with the number of pieces in the name. Stock is kept in pieces and they are sold by the piece. Untick any that is sold as a whole pack.') + '</p>' +
+                packs.map(function (p, i) {
+                    return '<label class="aa-choice aa-pack"><input type="checkbox" data-pack="' + i + '" checked> ' +
+                        escapeHtml(p.row.billItem.name) + ': <b>' + interpolate(gettext('1 %s = %s %s'), [escapeHtml(p.packUnitName), p.size, escapeHtml(p.pieceName)]) + '</b></label>';
+                }).join('') : '') +
             '<p class="aa-note">' + gettext('Stock comes in with this purchase. Each product can be edited later.') + '</p>' +
             '<p class="aa-status" aria-live="polite"></p>' +
             '<div class="off-actions">' +
@@ -3916,11 +3940,58 @@ document.addEventListener('DOMContentLoaded', function () {
             const act = e.target.closest('[data-act]');
             if (!act) { if (e.target === overlay) overlay.remove(); return; }
             if (act.getAttribute('data-act') === 'close') overlay.remove();
-            if (act.getAttribute('data-act') === 'go') addAllProducts(overlay, act);
+            if (act.getAttribute('data-act') === 'go') addAllProducts(overlay, act, packs);
         });
     }
 
-    async function addAllProducts(overlay, goButton) {
+    // Units that mean "piece", and units a pack is bought in.
+    const PIECE_WORDS = ['pc', 'pcs', 'piece', 'pieces', 'nos', 'no', 'number', 'unit', 'units'];
+    const PACK_WORDS = ['bx', 'box', 'boxes', 'pk', 'pack', 'packs', 'pkt', 'packet', 'packets', 'ctn', 'carton', 'cartons', 'dz', 'dzn', 'dozen'];
+
+    function unitKey(text) { return nameTokens(text || '', new Set()).join(''); }
+    function hasLetters(text) { return /[a-z]/i.test(text || ''); }
+
+    function allUnitOptions(row) {
+        const select = row.querySelector('.unit-select');
+        if (!select) return [];
+        const holder = document.createElement('select');
+        holder.innerHTML = select.dataset.allUnits || select.innerHTML;
+        return Array.prototype.filter.call(holder.options, function (o) { return o.value; });
+    }
+
+    // Lines bought as a pack whose name gives the pieces in it ("DAIRYMILK 56PC", 3 BX).
+    function packCandidates(rows) {
+        if (!purchaseShopFlag('unit_conversion')) return [];
+        const found = [];
+        rows.forEach(function (row) {
+            const item = row.billItem;
+            const unitSelect = row.querySelector('.unit-select');
+            if (!item || !item.pack_size || item.pack_size < 2 || !unitSelect || !unitSelect.value) return;
+            const chosen = unitSelect.options[unitSelect.selectedIndex];
+            if (!chosen || PACK_WORDS.indexOf(unitKey(chosen.textContent)) === -1) return;
+            const piece = allUnitOptions(row).find(function (o) { return PIECE_WORDS.indexOf(unitKey(o.textContent)) !== -1; });
+            found.push({
+                row: row,
+                size: item.pack_size,
+                packUnit: chosen.value,
+                packUnitName: chosen.textContent.trim(),
+                pieceUnit: piece ? piece.value : 'other:Pcs',
+                pieceName: piece ? piece.textContent.trim() : 'Pcs',
+            });
+        });
+        return found;
+    }
+
+    // A unit for a new product: the bill's unit when it is a real word, else pieces.
+    function newProductUnit(row) {
+        const select = row.querySelector('.unit-select');
+        const chosen = select && select.value ? select.options[select.selectedIndex] : null;
+        if (chosen && hasLetters(chosen.textContent)) return chosen.value;
+        const piece = allUnitOptions(row).find(function (o) { return PIECE_WORDS.indexOf(unitKey(o.textContent)) !== -1; });
+        return piece ? piece.value : 'other:Pcs';
+    }
+
+    async function addAllProducts(overlay, goButton, packs) {
         const form = document.getElementById('productModalForm');
         const category = overlay.querySelector('.aa-category').value.trim();
         const brandMode = overlay.querySelector('[name="aaBrand"]:checked').value;
@@ -3935,6 +4006,11 @@ document.addEventListener('DOMContentLoaded', function () {
         goButton.disabled = true;
         overlay.querySelectorAll('[data-act="close"]').forEach(function (b) { b.disabled = true; });
         const rows = unmatchedBillRows();
+        const byPieces = new Map();      // row -> pack details (ticked lines only)
+        (packs || []).forEach(function (p, i) {
+            const box = overlay.querySelector('[data-pack="' + i + '"]');
+            if (box && box.checked) byPieces.set(p.row, p);
+        });
         const made = {};           // same name twice on a bill: one product
         let added = 0, failed = 0;
         const shop = currentShopId();
@@ -3954,10 +4030,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 added++;
                 continue;
             }
-            const rate = Number(item.rate) || 0;
+            const pack = byPieces.get(row);
+            // Bought by the pack, sold by the piece: prices per piece.
+            const rate = pack ? Math.round((Number(item.rate) || 0) / pack.size * 100) / 100 : (Number(item.rate) || 0);
+            let mrp = item.mrp ? Number(item.mrp) : null;
+            if (pack) {
+                const perPiece = Number(item.name_mrp) || 0;          // "RS10" in "DAIRYMILK 56PC RS10"
+                mrp = perPiece && perPiece >= rate * 0.9 && perPiece <= rate * 6 ? perPiece : null;
+            }
             let selling = Math.round(rate * (1 + margin / 100) * 100) / 100;
-            if (priceMode === 'mrp' && item.mrp) selling = Number(item.mrp);
-            if (item.mrp && selling > Number(item.mrp)) selling = Number(item.mrp);
+            if (priceMode === 'mrp' && mrp) selling = mrp;
+            if (mrp && selling > mrp) selling = mrp;
             if (selling < rate) selling = rate;
             const firstWord = ((item.name || '').match(/[A-Za-z][A-Za-z&'.-]+/) || [gettext('General')])[0].toUpperCase();
             const unitSelect = row.querySelector('.unit-select');
@@ -3967,10 +4050,18 @@ document.addEventListener('DOMContentLoaded', function () {
             data.set('product_name', item.name);
             data.set('category', 'other:' + category);
             data.set('brand', 'other:' + (brandMode === 'one' ? oneBrand : firstWord));
-            if (unitSelect && unitSelect.value) data.set('unit', unitSelect.value);
+            if (pack) {
+                data.set('unit', pack.pieceUnit);
+                data.set('purchase_unit', pack.packUnit);
+                data.set('conversion_factor', pack.size);
+            } else {
+                data.set('unit', newProductUnit(row));
+                data.delete('purchase_unit');
+                data.delete('conversion_factor');
+            }
             data.set('purchase_price', rate);
             data.set('selling_price', selling);
-            data.set('mrp', item.mrp ? item.mrp : '');
+            data.set('mrp', mrp ? mrp : '');
             data.set('gst', taxSelect && taxSelect.value ? taxSelect.value : (item.gst_percent || 0));
             data.set('hsn_code', item.hsn || '');
             data.set('barcode', '');

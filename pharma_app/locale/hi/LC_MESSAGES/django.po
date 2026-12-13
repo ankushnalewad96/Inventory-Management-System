@@ -4222,3 +4222,9 @@ msgstr "यह ऑफ़लाइन बिल पढ़ा नहीं जा 
 
 msgid "This offline bill is more than %(days)s days old and cannot be saved. Please make it again."
 msgstr "यह ऑफ़लाइन बिल %(days)s दिन से ज़्यादा पुराना है और सेव नहीं हो सकता। कृपया इसे फिर से बनाएँ।"
+
+msgid "A unit must be a word like Pcs, Box, Strip or Kg, not a number."
+msgstr "यूनिट एक शब्द होना चाहिए, जैसे Pcs, Box, Strip या Kg, कोई नंबर नहीं।"
+
+msgid "Unit name is too long (20 characters at most)."
+msgstr "यूनिट का नाम बहुत लंबा है (ज़्यादा से ज़्यादा 20 अक्षर)।"

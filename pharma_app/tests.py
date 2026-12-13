@@ -6545,6 +6545,29 @@ class MargBillReadingTests(SimpleTestCase):
         self.assertFalse(bill_import.CHARGE_LINE.search("HANDLING GLOVES"))
         self.assertTrue(bill_import.CHARGE_LINE.search("Packing & Forwarding Charges"))
 
+    def test_pack_size_and_number_cut_at_the_bill_width(self):
+        """A name cut at the bill's fixed width inside a number ("PACK 3" + "6PC") is joined back."""
+
+        header = [("S.", 10), ("Description", 50), ("MRP", 470), ("Qty", 600), ("Rate", 720), ("Amt", 860)]
+        rows = [
+            [("1)", 10), ("ZANDU", 50), ("SYRUP", 130), ("PACK", 210), ("3", 270), ("12", 600), ("PK", 630), ("100.00", 720), ("1200.00", 860)],
+            [("6PC-RS5", 50)],
+            [("2)", 10), ("HIMALAYA", 50), ("SHMP", 160), ("ANTI", 230), ("1", 600), ("PC", 620), ("50.00", 720), ("50.00", 860)],
+            [("HF", 50), ("RS69", 90)],
+            [("3)", 10), ("DAIRYMILK", 50), ("56PC", 170), ("RS10", 260), ("3", 600), ("BX", 620), ("500.00", 720), ("1500.00", 860)],
+            [("4)", 10), ("AMOXY", 50), ("500", 130), ("10", 600), ("BX", 630), ("90.00", 720), ("900.00", 860)],
+            [("10X10", 50)],
+        ]
+        from . import bill_import
+
+        words = self.words([[("A", 300), ("TRADERS", 340)], header] + rows)
+        items = {i["name"]: i for i in bill_import.import_bill(b"", "b.jpg", ocr_words=words)["items"]}
+        self.assertEqual(items["ZANDU SYRUP PACK 36PC-RS5"]["pack_size"], 36)      # 18-character cut
+        self.assertIn("HIMALAYA SHMP ANTI HF RS69", items)                          # words keep their space
+        self.assertEqual(items["DAIRYMILK 56PC RS10"]["pack_size"], 56)
+        self.assertEqual(items["DAIRYMILK 56PC RS10"]["name_mrp"], 10)
+        self.assertIn("AMOXY 500 10X10", items)                                     # not at the cut width
+
     def test_rules_decided_per_bill(self):
         """'S93' is a name's MRP only on a bill that writes MRPs in names; a normal bill is read as before."""
 
@@ -6569,3 +6592,56 @@ class MargBillReadingTests(SimpleTestCase):
             [("3)", 10), ("AZITHRAL", 50), ("132.00", 470), ("20", 600), ("90.00", 720), ("1800.00", 860)],
         ])
         self.assertEqual(chemist, {"SHELCAL": 110, "CROCIN": 12, "AZITHRAL": 132})   # per-strip MRP kept
+
+
+class UnitCleanupTests(BaseTestData):
+    """Units are one list for all shops: no number-units, no near-copies, safe merging."""
+
+    def add(self, unit_text, name="Cetirizine"):
+        category = Category.objects.filter(retailer=self.retailer_a).first()
+        brand = Brand.objects.filter(retailer=self.retailer_a).first()
+        return self.client.post(
+            reverse("add_product"),
+            {
+                "retailer": self.retailer_a.id, "category": category.id, "brand": brand.id,
+                "unit": f"other:{unit_text}", "product_name": name, "hsn_code": "3004",
+                "purchase_price": "4.00", "selling_price": "5.00", "mrp": "6.00", "gst": "12",
+                "current_stock": "0", "minimum_stock": "0",
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+    def test_number_is_not_a_unit(self):
+        self.login_retailer_a()
+        response = self.add("20")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Unit.objects.filter(short_name="20").exists())
+
+    def test_same_word_reuses_the_unit(self):
+        self.login_retailer_a()
+        before = Unit.objects.count()
+        response = self.add("Nos")                       # means the same as the existing "pc"
+        self.assertTrue(response.json()["success"])
+        self.assertEqual(Unit.objects.count(), before)
+        self.assertEqual(Product.objects.get(product_name="Cetirizine").unit, self.unit)
+
+    def test_merge_moves_products_and_removes_the_wrong_unit(self):
+        from .units import merge_units, unit_usage
+
+        wrong = Unit.objects.create(name="20", short_name="20")
+        Product.objects.filter(pk=self.product_a.pk).update(unit=wrong)
+        self.assertEqual(unit_usage(wrong), 1)
+
+        merge_units([wrong], self.unit)
+
+        self.product_a.refresh_from_db()
+        self.assertEqual(self.product_a.unit, self.unit)
+        self.assertFalse(Unit.objects.filter(pk=wrong.pk).exists())
+
+    def test_unit_in_use_cannot_be_deleted_in_admin(self):
+        from django.contrib.admin.sites import site
+
+        admin_view = site._registry[Unit]
+        request = type("R", (), {"user": CustomUser.objects.get(username="admin")})()
+        self.assertFalse(admin_view.has_delete_permission(request, self.unit))
+        self.assertNotIn("delete_selected", admin_view.get_actions(type("R", (), {"user": request.user, "GET": {}, "POST": {}})()))

@@ -52,7 +52,7 @@ from .sales import add_sale_item
 from .shop_services import active_shop_type_choices, is_shop_type_active, service_paused_message
 from .shop_types import SHOP_TYPE_LABELS, features_for_type, get_features, shop_type_feature_labels
 from .states import STATE_CHOICES, rate_wise_summary, state_key, tax_fields
-from .units import clean_purchase_unit, conversion_factor_for, to_base_quantity
+from .units import clean_purchase_unit, conversion_factor_for, find_or_make_unit, to_base_quantity, unit_name_problem
 
 
 
@@ -1702,21 +1702,25 @@ def add_product(request):
                 len("other:"):
             ].strip()
 
-            if not unit_value:
-                error_message = gettext('Unit name is required.')
+            # A unit is a word (Pcs, Box, Kg): a number like "20" would show
+            # stock as "60 20" and appear in every shop's unit list.
+            problem = unit_name_problem(unit_value)
+
+            if problem:
 
                 if is_ajax:
                     return JsonResponse(
                         {
                             "success": False,
-                            "message": error_message,
+                            "message": problem,
+                            "field": "unit",
                         },
                         status=400
                     )
 
                 messages.error(
                     request,
-                    error_message
+                    problem
                 )
 
                 return render(
@@ -1726,28 +1730,12 @@ def add_product(request):
                 )
 
             # ----------------------------------------------------
-            # Unit is GLOBAL.
-            #
-            # User can enter either:
-            #     Kilogram
-            #     kg
-            #
-            # We check both name and short_name.
+            # Unit is GLOBAL (one list for all shops): reuse the
+            # existing unit for the same word ("pcs" = "Nos").
             # ----------------------------------------------------
-            unit = Unit.objects.filter(
-                Q(name__iexact=unit_value) |
-                Q(short_name__iexact=unit_value)
-            ).first()
+            unit, created = find_or_make_unit(unit_value, Unit.objects)
 
-            # ----------------------------------------------------
-            # Create new global unit
-            # ----------------------------------------------------
-            if unit is None:
-
-                unit = Unit.objects.create(
-                    name=unit_value,
-                    short_name=unit_value[:10]
-                )
+            if created:
 
                 logger.info(
                     "New unit created. "
@@ -2022,6 +2010,8 @@ def add_product(request):
                     "unit_id": product.unit_id,
                     "purchase_unit_id": product.purchase_unit_id or "",
                     "conversion_factor": format_quantity(product.conversion_factor),
+                    "unit_name": product.unit.short_name if product.unit_id else "",
+                    "purchase_unit_name": product.purchase_unit.short_name if product.purchase_unit_id else "",
                     "mrp": str(product.mrp) if product.mrp is not None else "",
                     "purchase_price": str(product.purchase_price),
                     "gst": str(product.gst),

@@ -97,3 +97,109 @@ def clean_purchase_unit(base_unit_id, purchase_unit_id, factor_value, features, 
         raise QuantityError(gettext('Conversion must be a whole number for this shop.'))
 
     return purchase_unit, factor.quantize(QUANTITY_STEP)
+
+
+# ---------------------------------------------------------------------------
+# Unit names typed by shops (units are one list shared by all shops)
+# ---------------------------------------------------------------------------
+
+# Words that mean the same unit: a shop typing "pcs" or "nos" gets the existing
+# piece unit instead of a near-copy.
+UNIT_SYNONYMS = [
+    {"pc", "pcs", "piece", "pieces", "nos", "no", "number", "numbers", "unit", "units"},
+    {"strip", "strips", "stp", "st"},
+    {"box", "boxes", "bx"},
+    {"bottle", "bottles", "btl", "bt"},
+    {"pack", "packs", "packet", "packets", "pkt", "pk"},
+    {"jar", "jars", "jr"},
+    {"tube", "tubes", "tb"},
+    {"kg", "kgs", "kilo", "kilogram", "kilograms"},
+    {"g", "gm", "gms", "gram", "grams"},
+    {"l", "ltr", "litre", "litres", "liter", "liters"},
+    {"ml", "millilitre", "milliliter"},
+    {"dozen", "dz", "dzn"},
+    {"pair", "pairs"},
+    {"set", "sets"},
+    {"roll", "rolls"},
+    {"m", "mtr", "metre", "meter", "metres", "meters"},
+    {"carton", "cartons", "ctn"},
+    {"bag", "bags"},
+    {"can", "cans"},
+    {"sachet", "sachets"},
+    {"vial", "vials"},
+    {"ampoule", "ampoules", "amp"},
+]
+
+
+def _unit_key(text):
+    return "".join(ch for ch in str(text or "").lower() if ch.isalnum())
+
+
+def unit_name_problem(text):
+    """Why a typed unit name can't be used, or None. A unit is a word: Pcs, Box, Kg."""
+
+    text = str(text or "").strip()
+    if not text:
+        return gettext('Unit name is required.')
+    if not any(ch.isalpha() for ch in text):
+        return gettext('A unit must be a word like Pcs, Box, Strip or Kg, not a number.')
+    if len(text) > 20:
+        return gettext('Unit name is too long (20 characters at most).')
+    return None
+
+
+def find_or_make_unit(text, units):
+    """
+    The existing unit for a typed name (same name, short name or a word that
+    means the same: "pcs" = "Nos"), else a new one. `units` is the Unit model's
+    manager. Returns (unit, created).
+    """
+
+    text = " ".join(str(text).split())
+    key = _unit_key(text)
+    same = next((group for group in UNIT_SYNONYMS if key in group), {key})
+    for unit in units.all():
+        if _unit_key(unit.short_name) in same or _unit_key(unit.name) in same:
+            return unit, False
+    return units.create(name=text[:50], short_name=text[:10]), True
+
+
+def looks_wrong(unit):
+    """A unit whose names have no letter ("20", "1"): typed by mistake."""
+
+    return not any(ch.isalpha() for ch in f"{unit.name}{unit.short_name}")
+
+
+def unit_links(unit_model):
+    """(model, field name) for every table that points at a unit (products, bills...)."""
+
+    links = []
+    for field in unit_model._meta.get_fields(include_hidden=True):
+        if field.auto_created and not field.concrete and (field.one_to_many or field.one_to_one):
+            links.append((field.related_model, field.field.name))
+    return links
+
+
+def unit_usage(unit):
+    """How many records (products, bill lines...) use this unit."""
+
+    return sum(model._base_manager.filter(**{name: unit}).count() for model, name in unit_links(type(unit)))
+
+
+def merge_units(sources, target):
+    """
+    Move everything that uses the `sources` units to `target`, then delete the
+    sources. Used to clean up units typed by mistake ("20" -> "Pcs").
+    Returns the number of records moved.
+    """
+
+    from django.db import transaction
+
+    sources = [u for u in sources if u.pk != target.pk]
+    moved = 0
+    with transaction.atomic():
+        for model, name in unit_links(type(target)):
+            moved += model._base_manager.filter(**{f"{name}__in": sources}).update(**{name: target})
+        for unit in sources:
+            unit.delete()
+    return moved

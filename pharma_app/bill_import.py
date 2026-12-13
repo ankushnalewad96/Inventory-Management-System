@@ -282,6 +282,8 @@ def columns_for(header_cells, mapping=None):
 NAME_MRP_TAIL = re.compile(r"^\s*R\s*[S5$]{1,2}\s*\.?\s*[\dOoSIl]", re.I)            # "RS93", "R593"
 LOOSE_MRP_TAIL = re.compile(r"^\s*[S$]{1,2}\s*[\dOoIl]{1,4}\s*$")                   # "S93", "$93" (no decimals)
 NAME_MRP = re.compile(r"\bR[S5$]\.?\s*(\d{1,5}(?:\.\d{1,2})?)(?![\d.])", re.I)
+# Pack size written in the name: "DAIRYMILK 56PC", "ZANDU SYRUP 6PC-RS5", "SOAP 4 PCS".
+PACK_SIZE = re.compile(r"(?<![\d.])(\d{1,4})\s*(?:PC|PCS|PIECES?|NOS|N)\b", re.I)
 CHARGE_LINE = re.compile(
     r"^\s*(?:packing|packaging|forwarding|freight|transport(?:ation)?|cartage|courier|delivery|handling|"
     r"loading|unloading|hamali)(?:\s*(?:&|and|/|\+)\s*[a-z]+)?\s*(?:charges?|chgs?\.?|exp(?:enses?)?\.?)?\s*$", re.I)
@@ -348,15 +350,43 @@ def records_from_rows(rows, columns):
         record = {f: get(f) for f in by_field}
         has_numbers = any(to_number(get(f)) for f in ("quantity", "rate", "amount", "mrp"))
         if name and not has_numbers and records:
-            # product name wrapped onto the next line ("KOZICARE CREAM RS1" + "85")
-            before = str(records[-1].get("name") or "")
-            if re.search(r"\bR[S5$]\s*\d*$", before, re.I) and re.match(r"\d", name):
-                records[-1]["name"] = before + name
-            else:
-                records[-1]["name"] = f"{before} {name}".strip()
+            # product name wrapped onto the next line: joined below
+            records[-1].setdefault("_wraps", []).append(name)
             continue
         records.append(record)
+    _join_wrapped_names(records)
     return records
+
+
+def _join_wrapped_names(records):
+    """
+    Put names that run over two lines back together. Some billing programs
+    (Marg...) cut a long name at a fixed width, even inside a number:
+    "ZANDU SYRUP PACK 3" + "6PC-RS5" is "PACK 36PC". The width is learnt from
+    this bill (several cut lines of exactly the same length); a number cut at
+    that width is joined without a space. "...RS1" + "85" is RS185 on any bill.
+    """
+
+    def length(text):   # without the serial number ("1) ", "10) ")
+        return len(SERIAL.sub("", str(text or "").strip()))
+
+    cut_lengths = [length(r.get("name")) for r in records if r.get("_wraps")]
+    common = max(set(cut_lengths), key=cut_lengths.count) if cut_lengths else None
+    width = common if common and cut_lengths.count(common) >= 2 and common >= 10 else None
+    for record in records:
+        wraps = record.pop("_wraps", None)
+        if not wraps:
+            continue
+        name = str(record.get("name") or "").strip()
+        for part in wraps:
+            hard_cut = width is not None and length(name) == width
+            if re.search(r"\bR[S5$]\s*\d*$", name, re.I) and re.match(r"\d", part):
+                name = name + part                       # "RS1" + "85"
+            elif hard_cut and re.search(r"\d$", name) and re.match(r"\d", part):
+                name = name + part                       # "PACK 3" + "6PC" cut inside a number
+            else:
+                name = f"{name} {part}".strip()
+        record["name"] = name
 
 
 def repair_numbers(item):
@@ -462,6 +492,12 @@ def items_from_records(records):
         }
         repair_numbers(item)
         item["mrp"] = choose_mrp(item["mrp"], name, item["rate"])
+        # For "bought in boxes, sold by the piece": the pack size and the MRP in
+        # the name (often per piece, so not used as the line's MRP above).
+        sizes = [int(n) for n in PACK_SIZE.findall(name) if 2 <= int(n) <= 1000]
+        item["pack_size"] = sizes[-1] if sizes else None
+        found = NAME_MRP.findall(name)
+        item["name_mrp"] = to_number(found[-1]) if found else None
         if not (item["quantity"] or item["amount"]):
             continue
         items.append(item)

@@ -888,3 +888,15 @@ msgstr "%s प्रॉडक्ट जोडले, %s कडे लक्ष �
 
 msgid "%s products added and filled in."
 msgstr "%s प्रॉडक्ट जोडले आणि भरले."
+
+msgid "Enter the expiry date for %s item(s): the boxes are highlighted."
+msgstr "%s वस्तूंची एक्सपायरी तारीख टाका: रकाने हायलाइट केले आहेत."
+
+msgid "Sold by the piece"
+msgstr "नगानुसार विक्री"
+
+msgid "These lines are packs with the number of pieces in the name. Stock is kept in pieces and they are sold by the piece. Untick any that is sold as a whole pack."
+msgstr "या ओळींमध्ये पॅक आहे आणि नावात नगांची संख्या आहे. स्टॉक नगांमध्ये ठेवला जाईल आणि विक्री नगानुसार होईल. जो संपूर्ण पॅक म्हणून विकला जातो, त्याची खूण काढा."
+
+msgid "1 %s = %s %s"
+msgstr "1 %s = %s %s"

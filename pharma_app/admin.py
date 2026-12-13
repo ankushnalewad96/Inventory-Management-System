@@ -1,4 +1,6 @@
+from django import forms
 from django.contrib import admin
+from django.contrib.admin.helpers import ActionForm
 from django.contrib.auth.admin import UserAdmin
 from .models import CustomUser, Retailer, Category, Brand, Unit, Product, Purchase, PurchaseItem, Supplier, ProductBatch, Quotation, QuotationItem, SaleReturn, PurchaseReturn
 
@@ -161,12 +163,47 @@ class BrandAdmin(admin.ModelAdmin):
     )
 
 
+class UnitLooksWrongFilter(admin.SimpleListFilter):
+    title = "looks right?"
+    parameter_name = "looks"
+
+    def lookups(self, request, model_admin):
+        return (("wrong", "Looks wrong (no letters, e.g. \"20\")"), ("ok", "Looks right"))
+
+    def queryset(self, request, queryset):
+        from .units import looks_wrong
+
+        if self.value() in ("wrong", "ok"):
+            wanted = self.value() == "wrong"
+            ids = [u.pk for u in queryset if looks_wrong(u) == wanted]
+            return queryset.filter(pk__in=ids)
+        return queryset
+
+
+class UnitMergeForm(ActionForm):
+    merge_into = forms.ModelChoiceField(
+        queryset=Unit.objects.order_by("name"),
+        required=False,
+        label="Merge into",
+    )
+
+
 @admin.register(Unit)
 class UnitAdmin(admin.ModelAdmin):
+    """
+    Units are one list shared by all shops. A unit typed by mistake ("20", "1")
+    is fixed by merging it into the right one (Pcs, Box...): select it, pick
+    "Merge into", run "Merge selected units into...". Products and bills move
+    over; the wrong unit is removed. A unit in use cannot be deleted (that
+    would delete its products).
+    """
+
     list_display = (
         "id",
         "name",
         "short_name",
+        "used_by",
+        "looks_right",
     )
 
     search_fields = (
@@ -177,6 +214,55 @@ class UnitAdmin(admin.ModelAdmin):
     ordering = (
         "name",
     )
+
+    list_filter = (UnitLooksWrongFilter,)
+    action_form = UnitMergeForm
+    actions = ["merge_selected"]
+
+    @admin.display(description="Used by (products, bill lines)")
+    def used_by(self, obj):
+        from .units import unit_usage
+
+        return unit_usage(obj)
+
+    @admin.display(description="Looks right", boolean=True)
+    def looks_right(self, obj):
+        from .units import looks_wrong
+
+        return not looks_wrong(obj)
+
+    @admin.action(description="Merge selected units into the unit chosen in \"Merge into\"")
+    def merge_selected(self, request, queryset):
+        from django.contrib import messages as admin_messages
+
+        from .units import merge_units
+
+        target = Unit.objects.filter(pk=request.POST.get("merge_into") or None).first()
+        if target is None:
+            self.message_user(request, "Choose the right unit in \"Merge into\" first.", admin_messages.ERROR)
+            return
+        sources = [u for u in queryset if u.pk != target.pk]
+        if not sources:
+            self.message_user(request, "Select the wrong unit(s), not only the one to keep.", admin_messages.ERROR)
+            return
+        moved = merge_units(sources, target)
+        self.message_user(
+            request,
+            f"Merged {', '.join(str(u) for u in sources)} into {target}: {moved} product(s) / bill line(s) moved.",
+            admin_messages.SUCCESS,
+        )
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop("delete_selected", None)      # deleting a unit deletes its products
+        return actions
+
+    def has_delete_permission(self, request, obj=None):
+        from .units import unit_usage
+
+        if obj is not None and unit_usage(obj):
+            return False
+        return super().has_delete_permission(request, obj)
 
 
 @admin.register(Purchase)
