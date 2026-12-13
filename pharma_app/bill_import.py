@@ -76,7 +76,7 @@ DATE_LABEL = re.compile(
     re.I,
 )
 TOTAL = re.compile(
-    r"\b(grand total|net amount|net payable|invoice value|total amount|bill amount|net total)\b\s*[:\-]?\s*(?:rs\.?|inr|₹)?\s*([\d,]+(?:\.\d+)?)",
+    r"\b(grand total|g\.\s?total|net amount|net payable|invoice value|total amount|bill amount|net total)(?:\b|(?<=\.))\s*[:\-]?\s*(?:rs\.?|inr|₹)?\s*([\d,]+(?:\.\d+)?)",
     re.I,
 )
 NOT_A_NAME = re.compile(
@@ -277,12 +277,39 @@ def columns_for(header_cells, mapping=None):
     return columns
 
 
+# "RS93" (MRP written in the product name, as Marg bills do) as the photo reader
+# may give it: "RS93", "R593", "RSS3", "$93", "S93".
+NAME_MRP_TAIL = re.compile(r"^\s*(?:R\s*[S5$]{1,2}|[S$])\s*\.?\s*[\dOoSIl]", re.I)
+NAME_MRP = re.compile(r"\bR[S5$]\.?\s*(\d{1,5}(?:\.\d{1,2})?)(?![\d.])", re.I)
+CHARGE_LINE = re.compile(
+    r"^\s*(?:packing|packaging|forwarding|freight|transport(?:ation)?|cartage|courier|delivery|handling|"
+    r"loading|unloading|hamali)(?:\s*(?:&|and|/|\+)\s*[a-z]+)?\s*(?:charges?|chgs?\.?|exp(?:enses?)?\.?)?\s*$", re.I)
+QTY_UNIT = re.compile(r"^\s*[\d.,]+\s*([A-Za-z]{1,6})\.?\s*$")
+SERIAL = re.compile(r"^(?:\d{1,3}[.)]?\s+(?=\S)|[\dSsIilOo|]{1,3}\)\s*)")
+
+
+def _name_tail(text):
+    """'R593' / '$93' / 'S93' (the end of the product name) -> 'RS93'."""
+
+    rest = re.sub(r"^\s*(?:R\s*[S5$]{1,2}|[S$])\s*\.?\s*", "", text, flags=re.I)
+    rest = rest.translate(str.maketrans({"O": "0", "o": "0", "S": "5", "I": "1", "l": "1"}))
+    return "RS" + rest.strip()
+
+
 def records_from_rows(rows, columns):
     """Data rows (lists of cell values) -> dicts by field, until a totals row."""
 
     by_field = {c["field"]: c["index"] for c in columns if c["field"] and c["field"] != "skip"}
     records = []
     for cells in rows:
+        cells = list(cells)
+        # The end of a long product name ("... RS93") often falls under the MRP
+        # heading: it belongs to the name (the MRP is read from it later).
+        if "name" in by_field and "mrp" in by_field and by_field["mrp"] < len(cells):
+            mrp_cell = str(cells[by_field["mrp"]] or "")
+            if mrp_cell and NAME_MRP_TAIL.match(mrp_cell) and by_field["name"] < len(cells):
+                cells[by_field["name"]] = f"{cells[by_field['name']] or ''} {_name_tail(mrp_cell)}".strip()
+                cells[by_field["mrp"]] = ""
         get = lambda f: cells[by_field[f]] if f in by_field and by_field[f] < len(cells) else None
         name = clean_text(get("name"))
         row_text = " ".join(str(c) for c in cells if c not in (None, ""))
@@ -294,8 +321,12 @@ def records_from_rows(rows, columns):
         record = {f: get(f) for f in by_field}
         has_numbers = any(to_number(get(f)) for f in ("quantity", "rate", "amount", "mrp"))
         if name and not has_numbers and records:
-            # product name wrapped onto the next line
-            records[-1]["name"] = f"{records[-1]['name']} {name}"
+            # product name wrapped onto the next line ("KOZICARE CREAM RS1" + "85")
+            before = str(records[-1].get("name") or "")
+            if re.search(r"\bR[S5$]\s*\d*$", before, re.I) and re.match(r"\d", name):
+                records[-1]["name"] = before + name
+            else:
+                records[-1]["name"] = f"{before} {name}".strip()
             continue
         records.append(record)
     return records
@@ -335,6 +366,33 @@ def repair_numbers(item):
     return item
 
 
+def _unit_from_qty(value):
+    """'6 PC' / '40PC' / '3 BX' in the quantity column -> 'PC' / 'BX'."""
+
+    m = QTY_UNIT.match(str(value or ""))
+    return m.group(1).upper() if m else None
+
+
+def choose_mrp(column_mrp, name, rate):
+    """
+    MRP from the MRP column, or from the product name ("... RS93", as Marg bills
+    write it). An MRP below the purchase rate cannot be right (usually the name
+    read as a number, or a per-piece MRP on a per-box rate): left empty.
+    """
+
+    def possible(value):
+        return value is not None and value > 0 and (not rate or value >= rate * 0.9)
+
+    found = NAME_MRP.findall(name or "")
+    from_name = to_number(found[-1]) if found else None
+    if from_name is not None and rate and from_name > rate * 6:
+        from_name = None          # digits from another column stuck to it ("RS1242" for RS42)
+    if from_name is not None and possible(from_name) and (column_mrp is None or column_mrp != from_name):
+        if column_mrp is None or not possible(column_mrp) or column_mrp > from_name * 3:
+            return from_name
+    return column_mrp if possible(column_mrp) else None
+
+
 def clean_batch(value):
     """OCR noise around batch codes: '+= DL2401' -> 'DL2401'."""
 
@@ -352,7 +410,7 @@ def items_from_records(records):
         name = clean_text(rec.get("name"))
         if not name or not re.search(r"[A-Za-zऀ-ॿ]{2}", name):
             continue
-        name = re.sub(r"^\d{1,3}[.)]?\s+(?=\S)", "", name)          # leading serial number
+        name = SERIAL.sub("", name)                                  # leading serial no. ("12)", "S)", "ii)")
         gst = to_number(rec.get("gst_percent"))
         if gst is None:
             parts = [to_number(rec.get(f)) for f in ("cgst_percent", "sgst_percent")]
@@ -367,7 +425,7 @@ def items_from_records(records):
             "mrp": to_number(rec.get("mrp")),
             "quantity": to_number(rec.get("quantity")),
             "free_quantity": to_number(rec.get("free_quantity")) or 0,
-            "unit": clean_text(rec.get("pack"), 30),
+            "unit": clean_text(rec.get("pack"), 30) or _unit_from_qty(rec.get("quantity")),
             "rate": to_number(rec.get("rate")),
             "discount_percent": to_number(rec.get("discount_percent")),
             "gst_percent": gst,
@@ -375,6 +433,7 @@ def items_from_records(records):
             "hsn": clean_text(rec.get("hsn"), 12),
         }
         repair_numbers(item)
+        item["mrp"] = choose_mrp(item["mrp"], name, item["rate"])
         if not (item["quantity"] or item["amount"]):
             continue
         items.append(item)
@@ -419,6 +478,7 @@ def details_from_lines(lines, own_gstins=()):
     m = BILL_NO.search(text)
     if m:
         bill_number = m.group(1).strip(" .-")
+        bill_number = re.sub(r"(?<=[A-Za-z])[OoQ@](?=\d)", "0", bill_number)
     bill_date = None
     for m in DATE_LABEL.finditer(text):
         bill_date = to_date(re.sub(r"\s+", "", m.group(1)) if re.match(r"\d", m.group(1)) else m.group(1))
@@ -773,7 +833,12 @@ def finish(header, rows, lines_above, all_lines, mapping=None, own_gstins=(), so
             details[key] = everything[key]
     result.update(details)
     if not result["needs_mapping"]:
-        result["items"] = items_from_records(records_from_rows(rows, columns))
+        items = items_from_records(records_from_rows(rows, columns))
+        # Packing / freight / transport lines are charges on the bill, not products.
+        charges = [i for i in items if CHARGE_LINE.search(i["name"]) and not i.get("batch")]
+        result["items"] = [i for i in items if i not in charges]
+        result["charges"] = round(sum(i["amount"] or (i["rate"] or 0) * (i["quantity"] or 1) for i in charges), 2)
+        result["charge_names"] = [i["name"] for i in charges]
     return result
 
 

@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.staticfiles import finders
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -6489,3 +6489,56 @@ class OfflineSaleTests(BaseTestData):
         self.assertIn("code.jquery.com", worker)
 
         self.assertContains(self.client.get(reverse("pwa_offline")), self.url)
+
+
+class MargBillReadingTests(SimpleTestCase):
+    """Marg-style bills: MRP inside the product name ("RS93"), names over two lines, units, charges."""
+
+    @staticmethod
+    def words(lines):
+        """[(text, x), ...] per line -> words as the phone reader gives them."""
+
+        out = []
+        for n, line in enumerate(lines):
+            for text, x in line:
+                out.append({"text": text, "x0": x, "x1": x + 12 * len(text), "y0": n * 40, "y1": n * 40 + 25, "line": f"1-1-{n}"})
+        return out
+
+    def read(self, rows):
+        from . import bill_import
+
+        header = [("S.", 10), ("Description", 50), ("MRP", 470), ("Qty", 600), ("Rate", 720), ("Amt", 860)]
+        top = [[("KASHISH", 300), ("TRADERS", 400)], [("Bill", 600), ("No.", 650), ("AQ30216", 700)], header]
+        bottom = [[("MRP", 40), ("Total", 90), ("38417", 160), ("G.TOTAL:", 400), ("25360", 520)]]
+        return bill_import.import_bill(b"", "bill.jpg", ocr_words=self.words(top + rows + bottom))
+
+    def test_mrp_from_name_not_from_misread_column(self):
+        result = self.read([
+            [("2)", 10), ("LOVINGLE", 50), ("S8", 160), ("R593", 470), ("6", 600), ("PC", 620), ("65.00", 720), ("390.00", 860)],
+            [("7)", 10), ("KOZICARE", 50), ("CREAM", 170), ("RS1", 260), ("24", 600), ("PC", 630), ("70.00", 720), ("1680.00", 860)],
+            [("85", 50)],
+            [("S)", 10), ("POKO", 50), ("PANTS", 110), ("RS12", 470), ("40PC", 600), ("8.50", 720), ("340.00", 860)],
+            [("23)", 10), ("DAIRYMILK", 50), ("56PC", 170), ("RS10", 260), ("3", 600), ("BX", 620), ("500.00", 720), ("1500.00", 860)],
+            [("35)", 10), ("PACKING", 50), ("CHARGES", 150), ("1", 600), ("PC", 620), ("46.00", 720), ("46.00", 860)],
+        ])
+        items = {i["name"]: i for i in result["items"]}
+
+        self.assertEqual(items["LOVINGLE S8 RS93"]["mrp"], 93)            # not 593
+        self.assertEqual(items["LOVINGLE S8 RS93"]["unit"], "PC")
+        self.assertEqual(items["KOZICARE CREAM RS185"]["mrp"], 185)       # name over two lines
+        self.assertEqual(items["POKO PANTS RS12"]["quantity"], 40)        # "S)" serial removed
+        self.assertIsNone(items["DAIRYMILK 56PC RS10"]["mrp"])           # per-piece MRP on a per-box rate
+        self.assertEqual(items["DAIRYMILK 56PC RS10"]["unit"], "BX")
+        self.assertNotIn("PACKING CHARGES", items)                       # a charge, not a product
+        self.assertEqual(result["charges"], 46)
+        self.assertEqual(result["bill_number"], "A030216")
+        self.assertEqual(result["total_amount"], 25360)
+
+    def test_real_mrp_column_kept(self):
+        from . import bill_import
+
+        self.assertEqual(bill_import.choose_mrp(33.6, "DOLO-650 TAB", 22), 33.6)
+        self.assertEqual(bill_import.choose_mrp(80, "GENERIC TAB", 10), 80)        # generics: big margin is real
+        self.assertIsNone(bill_import.choose_mrp(8, "AMRUTANJAN", 80))             # below the rate: not an MRP
+        self.assertFalse(bill_import.CHARGE_LINE.search("HANDLING GLOVES"))
+        self.assertTrue(bill_import.CHARGE_LINE.search("Packing & Forwarding Charges"))

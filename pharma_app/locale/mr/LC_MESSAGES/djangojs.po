@@ -816,3 +816,75 @@ msgid "%s needs attention"
 msgid_plural "%s need attention"
 msgstr[0] "%s कडे लक्ष द्या"
 msgstr[1] "%s कडे लक्ष द्या"
+
+msgid "Add all %s as new products"
+msgstr "सर्व %s नवीन प्रॉडक्ट म्हणून जोडा"
+
+msgid "%s (%s) added to Transport Charge, not as items."
+msgstr "%s (%s) ट्रान्सपोर्ट चार्जमध्ये जोडले, वस्तूंमध्ये नाही."
+
+msgid "Charges"
+msgstr "चार्ज"
+
+msgid "Add %s new products"
+msgstr "%s नवीन प्रॉडक्ट जोडा"
+
+msgid "Category for all"
+msgstr "सर्वांसाठी कॅटेगरी"
+
+msgid "General"
+msgstr "सामान्य"
+
+msgid "Brand"
+msgstr "ब्रँड"
+
+msgid "First word of each product name (e.g. HIMALAYA)"
+msgstr "प्रत्येक प्रॉडक्टच्या नावातील पहिला शब्द (उदा. HIMALAYA)"
+
+msgid "Same brand for all:"
+msgstr "सर्वांसाठी एकच ब्रँड:"
+
+msgid "Brand name"
+msgstr "ब्रँडचे नाव"
+
+msgid "Selling price"
+msgstr "विक्री किंमत"
+
+msgid "MRP (when the bill shows it), else purchase price + margin"
+msgstr "MRP (बिलावर असल्यास), नाहीतर खरेदी किंमत + मार्जिन"
+
+msgid "Always purchase price + margin"
+msgstr "नेहमी खरेदी किंमत + मार्जिन"
+
+msgid "Margin"
+msgstr "मार्जिन"
+
+msgid "Stock comes in with this purchase. Each product can be edited later."
+msgstr "स्टॉक याच खरेदीतून येईल. प्रत्येक प्रॉडक्ट नंतर बदलता येईल."
+
+msgid "Cancel"
+msgstr "रद्द करा"
+
+msgid "Add %s products"
+msgstr "%s प्रॉडक्ट जोडा"
+
+msgid "Please enter a category."
+msgstr "कृपया कॅटेगरी टाका."
+
+msgid "Please enter the brand name."
+msgstr "कृपया ब्रँडचे नाव टाका."
+
+msgid "Adding %s of %s..."
+msgstr "जोडत आहोत: %s / %s ..."
+
+msgid "Could not add this product."
+msgstr "हे प्रॉडक्ट जोडता आले नाही."
+
+msgid "Add this one with \"add it as a new product\"."
+msgstr "हे \"नवीन प्रॉडक्ट म्हणून जोडा\" वापरून जोडा."
+
+msgid "%s products added, %s need attention (see the notes in the items)."
+msgstr "%s प्रॉडक्ट जोडले, %s कडे लक्ष द्या (वस्तूंमधील नोंदी पहा)."
+
+msgid "%s products added and filled in."
+msgstr "%s प्रॉडक्ट जोडले आणि भरले."

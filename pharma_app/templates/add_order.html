@@ -3260,14 +3260,32 @@ document.addEventListener('DOMContentLoaded', function () {
         return note;
     }
 
+    // Short unit names on bills -> the words shops use for their units.
+    const UNIT_WORDS = {
+        pc: ['pc', 'pcs', 'piece', 'pieces', 'nos', 'no', 'number', 'unit', 'units'],
+        pcs: ['pc', 'pcs', 'piece', 'pieces', 'nos', 'no'],
+        nos: ['nos', 'no', 'number', 'pc', 'pcs', 'piece'],
+        st: ['strip', 'strips', 'stp', 'st'], stp: ['strip', 'strips', 'stp'], strip: ['strip', 'strips', 'stp'],
+        bx: ['box', 'boxes', 'bx'], box: ['box', 'boxes', 'bx'],
+        jr: ['jar', 'jars', 'jr'], pk: ['pack', 'packet', 'pkt', 'pk'], pkt: ['packet', 'pack', 'pkt'],
+        bt: ['bottle', 'btl', 'bt'], btl: ['bottle', 'btl'], tb: ['tube', 'tb'], tub: ['tube'],
+        dz: ['dozen', 'dz'], dzn: ['dozen', 'dzn'], kg: ['kg', 'kgs', 'kilogram'], gm: ['gm', 'gram', 'grams', 'g'],
+        ltr: ['ltr', 'litre', 'liter', 'l'], ml: ['ml'], set: ['set'], pair: ['pair'], roll: ['roll'],
+    };
+
     function chooseUnit(row, unitText) {
         const unitSelect = row.querySelector('.unit-select');
         if (!unitSelect || !unitText) return;
         const wanted = nameTokens(unitText, new Set()).join('');
-        const match = Array.prototype.find.call(unitSelect.options, function (o) {
-            const have = nameTokens(o.textContent, new Set()).join('');
-            return o.value && have && (have === wanted || have.indexOf(wanted) === 0 || wanted.indexOf(have) === 0);
-        });
+        if (!wanted) return;
+        const words = UNIT_WORDS[wanted] || [wanted];
+        const options = Array.prototype.filter.call(unitSelect.options, function (o) { return o.value; });
+        const textOf = function (o) { return nameTokens(o.textContent, new Set()).join(''); };
+        const match = options.find(function (o) { return words.indexOf(textOf(o)) !== -1; }) ||
+            options.find(function (o) {
+                const have = textOf(o);
+                return have && /[a-z]/.test(have) && words.some(function (w) { return have.indexOf(w) === 0 || w.indexOf(have) === 0; });
+            });
         if (match && unitSelect.value !== match.value) setField(unitSelect, match.value);
     }
 
@@ -3416,6 +3434,15 @@ document.addEventListener('DOMContentLoaded', function () {
         emptyRows.forEach(function (row) {
             if (row.isConnected && isEmptyRow(row)) removeRow(row.querySelector('.remove-btn'));
         });
+
+        // Packing / freight lines on the bill go to Transport Charge, not into the items.
+        const transport = document.getElementById('transportChargeInput');
+        if (transport && bill.charges > 0) {
+            const before = getNumber(transport.value) || 0;
+            setField(transport, Math.round((before + bill.charges) * 100) / 100);
+            report.charges = bill.charges;
+            report.chargeNames = bill.charge_names || [];
+        }
 
         if (typeof calculateTotals === 'function') calculateTotals();
         return report;
@@ -3812,7 +3839,15 @@ document.addEventListener('DOMContentLoaded', function () {
         if (bill.qr && bill.qr.source === 'einvoice') html += '<li class="ok">' + gettext('E-invoice QR code read: bill number, date and total are exact.') + '</li>';
         if (report.matched) html += '<li class="ok">' + interpolate(gettext('%s matched to your products.'), [report.matched]) +
             (report.remembered ? ' ' + interpolate(gettext('(%s remembered from earlier bills)'), [report.remembered]) : '') + '</li>';
-        if (report.unmatched) html += '<li class="warn">' + interpolate(gettext('%s need a product: see the yellow notes in the items.'), [report.unmatched]) + '</li>';
+        if (report.unmatched) {
+            html += '<li class="warn">' + interpolate(gettext('%s need a product: see the yellow notes in the items.'), [report.unmatched]) +
+                (report.unmatched > 1 ? '<br><button type="button" class="bsp-add-all"><i class="fas fa-layer-group"></i> ' +
+                    interpolate(gettext('Add all %s as new products'), [report.unmatched]) + '</button>' : '') + '</li>';
+        }
+        if (report.charges) {
+            html += '<li class="info">' + interpolate(gettext('%s (%s) added to Transport Charge, not as items.'),
+                [escapeHtml((report.chargeNames || []).join(', ') || gettext('Charges')), money(report.charges)]) + '</li>';
+        }
         if (bill.expected_items && bill.expected_items !== bill.items.length) {
             html += '<li class="warn">' + interpolate(gettext('The QR code on the bill says %s items, but %s were read. Check for missing lines.'), [bill.expected_items, bill.items.length]) + '</li>';
         }
@@ -3831,6 +3866,156 @@ document.addEventListener('DOMContentLoaded', function () {
                 : '') + gettext('Check every line before saving.') + aiButtonHtml() + '</div>';
         showScanPanel(report.unmatched || report.warnings.length || (bill.expected_items && bill.expected_items !== bill.items.length) ? 'warn' : 'ok', html);
         bindAiButton();
+        const addAll = document.querySelector('#billScanPanel .bsp-add-all');
+        if (addAll) addAll.addEventListener('click', openAddAllProducts);
+    }
+
+    /* ---------------------------------------------------------
+       ADD ALL NEW PRODUCTS AT ONCE: every bill line that has no
+       product yet becomes a new product (one question for all),
+       then is put in its row.
+       --------------------------------------------------------- */
+    function unmatchedBillRows() {
+        return Array.prototype.filter.call(itemRows(), function (row) {
+            const select = row.querySelector('.product-select');
+            return row.billItem && select && !select.value;
+        });
+    }
+
+    function openAddAllProducts() {
+        const rows = unmatchedBillRows();
+        if (!rows.length) return;
+        const categoryNames = Array.prototype.map.call(
+            document.querySelectorAll('#categorySelect option'), function (o) { return o.value && o.value !== 'other' ? o.textContent.trim() : ''; }
+        ).filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; });
+
+        const overlay = document.createElement('div');
+        overlay.className = 'off-overlay';
+        overlay.innerHTML =
+            '<div class="off-sheet add-all-sheet" role="dialog" aria-modal="true">' +
+            '<p class="off-sheet-title"><i class="fas fa-layer-group"></i> ' + interpolate(gettext('Add %s new products'), [rows.length]) + '</p>' +
+            '<label class="aa-label">' + gettext('Category for all') + '</label>' +
+            '<input class="form-control aa-category" list="aaCategories" value="' + escapeHtml(categoryNames[0] || gettext('General')) + '">' +
+            '<datalist id="aaCategories">' + categoryNames.map(function (c) { return '<option value="' + escapeHtml(c) + '">'; }).join('') + '</datalist>' +
+            '<label class="aa-label">' + gettext('Brand') + '</label>' +
+            '<label class="aa-choice"><input type="radio" name="aaBrand" value="word" checked> ' + gettext('First word of each product name (e.g. HIMALAYA)') + '</label>' +
+            '<label class="aa-choice"><input type="radio" name="aaBrand" value="one"> ' + gettext('Same brand for all:') +
+            ' <input class="form-control aa-brand" placeholder="' + escapeHtml(gettext('Brand name')) + '"></label>' +
+            '<label class="aa-label">' + gettext('Selling price') + '</label>' +
+            '<label class="aa-choice"><input type="radio" name="aaPrice" value="mrp" checked> ' + gettext('MRP (when the bill shows it), else purchase price + margin') + '</label>' +
+            '<label class="aa-choice"><input type="radio" name="aaPrice" value="margin"> ' + gettext('Always purchase price + margin') + '</label>' +
+            '<label class="aa-choice">' + gettext('Margin') + ' <input type="number" class="form-control aa-margin" value="10" min="0" step="0.5" style="width:90px"> %</label>' +
+            '<p class="aa-note">' + gettext('Stock comes in with this purchase. Each product can be edited later.') + '</p>' +
+            '<p class="aa-status" aria-live="polite"></p>' +
+            '<div class="off-actions">' +
+            '<button type="button" class="off-btn" data-act="close">' + gettext('Cancel') + '</button>' +
+            '<button type="button" class="off-btn off-btn-primary" data-act="go"><i class="fas fa-plus"></i> ' + interpolate(gettext('Add %s products'), [rows.length]) + '</button>' +
+            '</div></div>';
+        document.body.appendChild(overlay);
+        overlay.addEventListener('click', function (e) {
+            const act = e.target.closest('[data-act]');
+            if (!act) { if (e.target === overlay) overlay.remove(); return; }
+            if (act.getAttribute('data-act') === 'close') overlay.remove();
+            if (act.getAttribute('data-act') === 'go') addAllProducts(overlay, act);
+        });
+    }
+
+    async function addAllProducts(overlay, goButton) {
+        const form = document.getElementById('productModalForm');
+        const category = overlay.querySelector('.aa-category').value.trim();
+        const brandMode = overlay.querySelector('[name="aaBrand"]:checked').value;
+        const oneBrand = overlay.querySelector('.aa-brand').value.trim();
+        const priceMode = overlay.querySelector('[name="aaPrice"]:checked').value;
+        const margin = Math.max(0, getNumber(overlay.querySelector('.aa-margin').value) || 0);
+        const status = overlay.querySelector('.aa-status');
+        if (!category) { status.textContent = gettext('Please enter a category.'); return; }
+        if (brandMode === 'one' && !oneBrand) { status.textContent = gettext('Please enter the brand name.'); return; }
+        if (!form) return;
+
+        goButton.disabled = true;
+        overlay.querySelectorAll('[data-act="close"]').forEach(function (b) { b.disabled = true; });
+        const rows = unmatchedBillRows();
+        const made = {};           // same name twice on a bill: one product
+        let added = 0, failed = 0;
+        const shop = currentShopId();
+
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const item = row.billItem;
+            status.textContent = interpolate(gettext('Adding %s of %s...'), [i + 1, rows.length]);
+            const key = (item.name || '').trim().toUpperCase();
+            if (made[key]) {
+                const select = row.querySelector('.product-select');
+                select.value = made[key];
+                fire(select, 'change');
+                fillRowFromBill(row, item, []);
+                const oldNote = row.querySelector('.ai-row-note');
+                if (oldNote) oldNote.remove();
+                added++;
+                continue;
+            }
+            const rate = Number(item.rate) || 0;
+            let selling = Math.round(rate * (1 + margin / 100) * 100) / 100;
+            if (priceMode === 'mrp' && item.mrp) selling = Number(item.mrp);
+            if (item.mrp && selling > Number(item.mrp)) selling = Number(item.mrp);
+            if (selling < rate) selling = rate;
+            const firstWord = ((item.name || '').match(/[A-Za-z][A-Za-z&'.-]+/) || [gettext('General')])[0].toUpperCase();
+            const unitSelect = row.querySelector('.unit-select');
+            const taxSelect = row.querySelector('[data-field="tax"]');
+
+            const data = new FormData(form);   // csrf token, shop (retailer) field
+            data.set('product_name', item.name);
+            data.set('category', 'other:' + category);
+            data.set('brand', 'other:' + (brandMode === 'one' ? oneBrand : firstWord));
+            if (unitSelect && unitSelect.value) data.set('unit', unitSelect.value);
+            data.set('purchase_price', rate);
+            data.set('selling_price', selling);
+            data.set('mrp', item.mrp ? item.mrp : '');
+            data.set('gst', taxSelect && taxSelect.value ? taxSelect.value : (item.gst_percent || 0));
+            data.set('hsn_code', item.hsn || '');
+            data.set('barcode', '');
+            data.set('current_stock', 0);
+            data.set('minimum_stock', 0);
+            data.delete('opening_expiry');
+            if (shop) data.set('retailer', shop);
+
+            let reply = null;
+            try {
+                const response = await fetch("{% url 'add_product' %}", {
+                    method: 'POST',
+                    body: data,
+                    credentials: 'same-origin',
+                    headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value, 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                reply = await response.json().catch(function () { return null; });
+            } catch (error) {
+                reply = { success: false, message: gettext('No internet connection. Please try again.') };
+            }
+            if (reply && (reply.success || reply.id)) {
+                pendingNewProductRow = row;
+                window.registerPurchaseProduct(reply);
+                made[key] = reply.product_name || item.name;
+                added++;
+            } else {
+                failed++;
+                const message = (reply && (reply.message || reply.error)) || gettext('Could not add this product.');
+                addNote(row, '<i class="fas fa-circle-exclamation"></i> ' + escapeHtml(message) + ' ' +
+                    gettext('Add this one with "add it as a new product".'), 'warn');
+            }
+        }
+
+        if (typeof calculateTotals === 'function') calculateTotals();
+        overlay.remove();
+        // Result in the bill panel, where the button was.
+        const addAll = document.querySelector('#billScanPanel .bsp-add-all');
+        const line = document.createElement('li');
+        line.className = failed ? 'warn' : 'ok';
+        line.textContent = failed
+            ? interpolate(gettext('%s products added, %s need attention (see the notes in the items).'), [added, failed])
+            : interpolate(gettext('%s products added and filled in.'), [added]);
+        const list = document.querySelector('#billScanPanel ul');
+        if (list) list.appendChild(line);
+        if (addAll && !unmatchedBillRows().length) addAll.remove();
     }
 
     // Opening the product pop-up by hand is not for a bill line.
