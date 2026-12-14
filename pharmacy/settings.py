@@ -173,7 +173,9 @@ LOCALE_PATHS = [
     BASE_DIR / 'pharma_app' / 'locale',
 ]
 
-TIME_ZONE = 'UTC'
+# Shop time: bills, reports and "today" follow the shops' clock, not the server's
+# (the server runs on UTC, 5:30 behind India, so a bill made at 1 am got yesterday's date).
+TIME_ZONE = os.environ.get("SHOP_TIME_ZONE", "Asia/Kolkata")
 
 USE_I18N = True
 

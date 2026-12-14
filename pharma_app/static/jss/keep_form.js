@@ -58,7 +58,10 @@
 
     function setBusy(form, busy) {
         form.dataset.sending = busy ? '1' : '';
-        form.querySelectorAll('[type="submit"]').forEach(function (button) { button.disabled = busy; });
+        // form.elements also has Save buttons placed outside the form (form="id").
+        Array.prototype.forEach.call(form.elements, function (button) {
+            if (button.type === 'submit') button.disabled = busy;
+        });
     }
 
     async function send(form, options) {

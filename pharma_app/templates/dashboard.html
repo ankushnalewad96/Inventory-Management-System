@@ -342,7 +342,7 @@
         <div class="db-table-wrap">
             <table class="db-table">
                 <thead>
-                    <tr><th>{% translate "Invoice" %}</th><th>{% translate "Customer" %}</th><th class="num">{% translate "Amount" %}</th><th>{% translate "Status" %}</th></tr>
+                    <tr><th data-m="title">{% translate "Invoice" %}</th><th data-m="sub">{% translate "Customer" %}</th><th data-m="num" class="num">{% translate "Amount" %}</th><th data-m="badge">{% translate "Status" %}</th></tr>
                 </thead>
                 <tbody>
                     {% for sale in recent_sales %}
@@ -371,7 +371,7 @@
         <div class="db-table-wrap">
             <table class="db-table">
                 <thead>
-                    <tr><th>{% translate "Bill" %}</th><th>{% translate "Supplier" %}</th><th class="num">{% translate "Amount" %}</th><th>{% translate "Status" %}</th></tr>
+                    <tr><th data-m="title">{% translate "Bill" %}</th><th data-m="sub">{% translate "Supplier" %}</th><th data-m="num" class="num">{% translate "Amount" %}</th><th data-m="badge">{% translate "Status" %}</th></tr>
                 </thead>
                 <tbody>
                     {% for purchase in recent_purchases %}
@@ -508,13 +508,13 @@
         <table class="db-table db-shops">
             <thead>
                 <tr>
-                    <th>{% translate "Shop" %}</th>
-                    <th class="num">{% translate "Sales" %}</th>
-                    <th class="num">{% translate "Purchases" %}</th>
-                    <th class="num">{% translate "To collect" %}</th>
-                    <th class="num">{% translate "To pay" %}</th>
-                    <th class="num">{% translate "Low stock" %}</th>
-                    <th></th>
+                    <th data-m="title">{% translate "Shop" %}</th>
+                    <th data-m="num" class="num">{% translate "Sales" %}</th>
+                    <th data-m="num" class="num">{% translate "Purchases" %}</th>
+                    <th data-m="num" class="num">{% translate "To collect" %}</th>
+                    <th data-m="num" class="num">{% translate "To pay" %}</th>
+                    <th data-m="num" class="num">{% translate "Low stock" %}</th>
+                    <th data-m="actions"></th>
                 </tr>
             </thead>
             <tbody>

@@ -6692,3 +6692,14 @@ class FormReplyTests(SimpleTestCase):
             self.assertIn("data-keep-form", (templates / name).read_text(encoding="utf-8"), name)
         self.assertIn("KeepForm.send", (templates / "add_product.html").read_text(encoding="utf-8"))
         self.assertIn("jss/keep_form.js", (templates / "base.html").read_text(encoding="utf-8"))
+
+
+class ShopClockTests(SimpleTestCase):
+    def test_today_is_the_shops_date_not_the_servers(self):
+        from datetime import datetime, timezone as dt_timezone
+        from django.conf import settings
+        self.assertEqual(settings.TIME_ZONE, "Asia/Kolkata")
+        # 19:00 UTC on 1 Dec is 00:30 on 2 Dec in India: the bill belongs to 2 Dec.
+        late = datetime(2026, 12, 1, 19, 0, tzinfo=dt_timezone.utc)
+        with mock.patch("django.utils.timezone.now", return_value=late):
+            self.assertEqual(timezone.localdate(), date(2026, 12, 2))

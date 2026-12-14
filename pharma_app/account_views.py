@@ -22,6 +22,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
+from .form_replies import form_done, form_error
 from . import accounts
 from .models import Customer, Purchase, Retailer, Sale, Supplier
 from .shop_services import active_shop_type_choices
@@ -158,8 +159,7 @@ def purchase_add_payment(request, purchase_id):
         )
 
     except ValidationError as exc:
-        messages.error(request, _error_text(exc))
-        return redirect("purchase_detail", purchase_id=purchase.id)
+        return form_error(request, _error_text(exc), "purchase_detail", purchase_id=purchase.id)
 
     purchase.refresh_from_db()
 
@@ -179,7 +179,7 @@ def purchase_add_payment(request, purchase_id):
             (gettext('Payment of ₹%(amount)s recorded. Balance due: ₹%(due_amount)s.') % {'amount': payment.amount, 'due_amount': purchase.due_amount}),
         )
 
-    return redirect("purchase_detail", purchase_id=purchase.id)
+    return form_done(request, "purchase_detail", purchase_id=purchase.id)
 
 
 def purchase_gst_summary(purchase, items):

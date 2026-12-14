@@ -244,7 +244,7 @@
             <button type="button" class="pay-modal-close" data-close-pay aria-label="{% translate "Close" %}"><i class="fas fa-times"></i></button>
         </div>
         <div class="pay-modal-body">
-            <form id="payForm" method="POST" action="{% url 'customer_receive_payment' customer.id %}">
+            <form id="payForm" method="POST" action="{% url 'customer_receive_payment' customer.id %}" data-keep-form data-success-url="{% url 'customer_account' customer.id %}">
                 {% csrf_token %}
                 <div class="pay-due-box">
                     <span>{% blocktranslate with name=customer.customer_name %}{{ name }} owes{% endblocktranslate %}</span>
