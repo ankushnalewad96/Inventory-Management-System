@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ankush Nalewad, AI engineer</title>
+<meta name="description" content="Ankush Nalewad is an AI engineer in Pune, India, building LLM applications, document extraction and agent workflows in Python and FastAPI.">
+<meta property="og:title" content="Ankush Nalewad, AI engineer">
+<meta property="og:description" content="LLM applications, document extraction and agent workflows in Python and FastAPI.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231b2a23'/%3E%3Cpath d='M8 17l6 6L25 9' fill='none' stroke='%23ffe98a' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Familjen;src:url(fonts/familjen-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Atkinson;src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Atkinson;src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--desk:#d3e0d5;--ink:#1b2a23;--soft:#43544a;--white:#fff;--canary:#fff0a6;--line:#a9bdae;--pen:#1f3aa8;--ok:#175c35;--near:#7a4d00;--bad:#a81f18}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--desk);color:var(--ink);font:1.0625rem/1.6 Atkinson,system-ui,sans-serif}
+h1,h2,h3{font-family:Familjen,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+p,ul,dl,dd{margin:0}
+a{color:var(--pen);text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--pen);outline-offset:3px}
+.wrap{max-width:70rem;margin:0 auto;padding:0 clamp(1.1rem,4vw,3rem)}
+.top{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;justify-content:space-between;padding-top:1.4rem;padding-bottom:1.4rem}
+.top nav{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem}
+.top nav a{color:var(--ink)}
+.intro{padding-top:clamp(1.5rem,5vw,4rem);padding-bottom:clamp(2rem,4vw,3.2rem)}
+h1{font-size:clamp(2.7rem,8.4vw,6.4rem);letter-spacing:-.035em;line-height:.95}
+.lead{font-size:clamp(1.2rem,2.2vw,1.5rem);line-height:1.45;max-width:38em;margin-top:1.5rem}
+.reach{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;margin-top:1.4rem}
+/* the two copies */
+.desk-note{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem 2rem;align-items:baseline;margin-bottom:1.1rem}
+.desk-note h2{font-size:1.6rem}
+.desk-note p{max-width:34rem;color:var(--soft)}
+table{width:100%;border-collapse:separate;border-spacing:0}
+caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+th,td{text-align:left;padding:.62rem 1rem;vertical-align:middle;font-weight:400}
+thead th{font-family:Familjen,sans-serif;font-weight:600;font-size:1.1rem;padding-top:1rem}
+tbody th{width:10.5rem;padding-left:0;color:var(--soft)}
+.a{background:var(--white);width:12.5rem;border-bottom:1px solid #dfe6e0}
+.b{background:var(--canary);width:13.5rem;border-bottom:1px solid #e6d37c}
+tbody tr:last-child .a,tbody tr:last-child .b{border-bottom:0;padding-bottom:1.1rem}
+thead .v,thead td{background:none}
+input{width:100%;min-height:2.6rem;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1.5px dashed #8d7a22;padding:.2rem 0;border-radius:0}
+input:focus{outline:3px solid var(--pen);outline-offset:3px}
+.v{padding-left:1.4rem;line-height:1.4}
+.v strong{font-family:Familjen,sans-serif;font-size:1.1rem;font-weight:700;margin-right:.35rem}
+.match strong{color:var(--ok)}.close strong{color:var(--near)}.break strong{color:var(--bad)}
+.foot{display:flex;flex-wrap:wrap;gap:.6rem 1.6rem;align-items:center;margin-top:1.1rem;color:var(--soft)}
+button{font:inherit;color:var(--ink);background:none;border:1.5px solid var(--ink);border-radius:4px;padding:.45rem 1rem;min-height:2.75rem;cursor:pointer}
+button:hover{background:var(--ink);color:#fff}
+/* record */
+.record{background:var(--white);margin-top:clamp(3rem,7vw,5.5rem);padding:clamp(2.5rem,6vw,5rem) 0}
+.record section+section{margin-top:clamp(3rem,6vw,4.6rem)}
+.record h2{font-size:clamp(1.8rem,3.4vw,2.5rem);letter-spacing:-.02em;margin-bottom:1.6rem}
+.row{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:.4rem 2.5rem;padding:1.4rem 0;border-top:1px solid var(--line)}
+.row h3{font-size:1.35rem}
+.row .when{color:var(--soft)}
+.row p{max-width:62ch}
+.row p+p{margin-top:.6rem}
+.row .org{color:var(--soft);margin-bottom:.6rem}
+footer{padding:clamp(2.5rem,6vw,4.5rem) 0}
+footer h2{font-size:clamp(1.8rem,3.4vw,2.5rem);letter-spacing:-.02em}
+.mail{display:inline-block;font-size:clamp(1.15rem,3.4vw,1.9rem);margin:1rem 0 .6rem;overflow-wrap:anywhere}
+@media(max-width:760px){
+ thead{display:none}
+ table,tbody{display:block}
+ tbody tr{display:grid;grid-template-columns:1fr 1fr;margin-bottom:1.3rem}
+ tbody th,.v{grid-column:1/-1;width:auto;padding:.2rem 0}
+ .v{padding-top:.5rem}
+ .a,.b,tbody tr:last-child .a,tbody tr:last-child .b{width:auto;border:0;padding:.6rem .6rem}
+ input{font-size:1rem;letter-spacing:-.01em}
+ .a::before,.b::before{content:attr(data-l);display:block;font-size:.9rem;color:var(--soft)}
+ .row{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{.demo,nav{display:none}body{background:#fff}.record{margin:0;padding:0}}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <span>Pune, India</span>
+  <nav aria-label="Page sections"><a href="#experience">Experience</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#contact">Contact</a></nav>
+</header>
+
+<main>
+<div class="wrap intro">
+  <h1>Ankush Nalewad</h1>
+  <p class="lead">I am an AI engineer. I build LLM systems for financial documents, where a wrong number matters, so every extracted field is checked against a schema and every decision comes with a reason.</p>
+  <p class="reach"><a href="mailto:ankush.nalewad96@gmail.com">Email me</a><a href="https://www.linkedin.com/in/ankush-nalewad-30251927b">LinkedIn</a><a href="https://github.com/ankushnalewad96">GitHub</a></p>
+</div>
+
+<section class="wrap demo" aria-labelledby="demo-h">
+  <div class="desk-note">
+    <h2 id="demo-h">Try the kind of check I build</h2>
+    <p>Two copies of one trade. Change anything on the yellow copy and see whether it still agrees with the white one.</p>
+  </div>
+  <table>
+    <caption>Comparison of two copies of a sample trade</caption>
+    <thead><tr><td></td><th class="a" scope="col">Our record</th><th class="b" scope="col">Their confirmation</th><th class="v" scope="col">Result</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="foot"><button type="button" id="reset">Reset the sample</button><span id="sum" role="status"></span><span>Made-up data. This small version uses rules only and runs in your browser.</span></div>
+</section>
+
+<div class="record"><div class="wrap">
+<section id="experience">
+  <h2>Experience</h2>
+  <div class="row"><p class="when">Feb 2025 to now</p><div>
+    <h3>Senior AI Engineer</h3><p class="org">Ascendion</p>
+    <p>I build LLM and document-intelligence systems that extract, validate and reconcile data in financial workflows. The services are production Python: FastAPI, Pydantic schemas, prompt pipelines, REST APIs and Docker.</p>
+    <p>Much of the work is accuracy: prompt precision, schema adherence, decision logic for each field and validation of the output. I work directly with business stakeholders to turn their requirements into something we can deploy.</p></div></div>
+  <div class="row"><p class="when">Jun 2023 to Feb 2025</p><div>
+    <h3>Team Lead, AI/ML Engineer</h3><p class="org">Chetu Inc.</p>
+    <p>I led ML and AI development and guided engineers on models, data pipelines and production deployment. We built LLM workflows for structured extraction, validation and reconciliation of complex financial documents.</p>
+    <p>I designed reconciliation logic that labels each field as a match, a close match or a break, with a short explanation.</p></div></div>
+  <div class="row"><p class="when">Apr 2020 to May 2023</p><div>
+    <h3>Machine Learning Engineer</h3><p class="org">Voltstram Technologies</p>
+    <p>I trained and evaluated models for classification, regression, recommendation and risk analytics with Python and Scikit-learn, and built the feature engineering, data cleaning and NLP pipelines around them.</p></div></div>
+</section>
+
+<section id="projects">
+  <h2>Projects</h2>
+  <div class="row"><h3>Document intelligence platform</h3><div>
+    <p>Extracts structured fields from PDFs, Excel sheets, scans and Word files. Pydantic schemas, validation layers and normalization rules catch unreliable model output before it reaches anyone.</p>
+    <p class="when">Gemini, LangChain, LangGraph, Pydantic, FastAPI, OCR</p></div></div>
+  <div class="row"><h3>Trade reconciliation engine</h3><div>
+    <p>Combines an LLM with a rules engine to compare financial fields across trade documents, and explains every decision at field level. The table at the top of this page shows the idea.</p>
+    <p class="when">Python, Pydantic, LLM, rules engine</p></div></div>
+  <div class="row"><h3>Real-time voice bot</h3><div>
+    <p>A streaming pipeline from speech to text, through an LLM, and back to speech. Voice activity detection improves turn-taking and avoids unnecessary inference, and a Gradio interface lets people review the results.</p>
+    <p class="when">NVIDIA NeMo, Canary ASR, FastAPI, WebSockets</p></div></div>
+  <div class="row"><h3>DukaanPro</h3><div>
+    <p>My own product for small shops: GST billing, stock, purchases and customer dues, in English, Hindi and Marathi.</p>
+    <p class="when">Python, Django. <a href="https://dukaanpro-0izp.onrender.com/">Open the app</a> or <a href="https://github.com/ankushnalewad96/Inventory-Management-System">read the code</a></p></div></div>
+</section>
+
+<section id="skills">
+  <h2>Skills</h2>
+  <div class="row"><h3>LLM applications</h3><p>Agent workflows, RAG, embeddings and semantic retrieval, prompt engineering, schema-constrained extraction, hallucination control, LangChain, LangGraph, Gemini</p></div>
+  <div class="row"><h3>Backend</h3><p>Python, FastAPI, Pydantic, Flask, REST APIs, WebSockets, Docker, Git, CI/CD, Tekton</p></div>
+  <div class="row"><h3>Documents and data</h3><p>OCR, PDF, Excel and Word processing, multimodal pipelines, Pandas, NumPy, SQL, MongoDB, AWS</p></div>
+  <div class="row"><h3>Machine learning</h3><p>Scikit-learn, TensorFlow and Keras, XGBoost, classification, regression, clustering, NLP</p></div>
+  <div class="row"><h3>Speech</h3><p>Speech recognition, text to speech, voice activity detection, streaming audio, NVIDIA NeMo</p></div>
+  <div class="row"><h3>Education</h3><p>B.E. in Electronics and Telecommunication, Savitribai Phule Pune University, 2018, First Class</p></div>
+  <div class="row"><h3>Languages</h3><p>English, Hindi, Marathi</p></div>
+</section>
+</div></div>
+</main>
+
+<footer id="contact"><div class="wrap">
+  <h2>Contact</h2>
+  <a class="mail" href="mailto:ankush.nalewad96@gmail.com">ankush.nalewad96@gmail.com</a>
+  <p class="reach"><a href="https://www.linkedin.com/in/ankush-nalewad-30251927b">LinkedIn</a><a href="https://github.com/ankushnalewad96">GitHub</a></p>
+</div></footer>
+
+<script>
+const F=[
+ ["Counterparty","name","Harbour Mills Ltd","Harbour Mills Limited"],
+ ["Settlement date","date","2026-11-18","18 Nov 2026"],
+ ["Notional (USD)","num","12,500,000.00","12500000"],
+ ["Rate (%)","num","4.8250","4.8251"],
+ ["Fee (USD)","num","1,250.00","1,520.00"]
+];
+const M="jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+function day(s){
+  s=s.trim();let m,y,mo,d;
+  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))[y,mo,d]=[+m[1],+m[2],+m[3]];
+  else if(m=s.match(/^(\d{1,2})\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})$/i))[y,mo,d]=[+m[3],M.indexOf(m[2].toLowerCase())+1,+m[1]];
+  else return null;
+  const t=new Date(Date.UTC(y,mo-1,d));
+  return t.getUTCMonth()===mo-1&&t.getUTCDate()===d?t.getTime()/864e5:null;
+}
+const num=s=>{s=s.replace(/[,\s%$]/g,"");return /^-?\d+(\.\d+)?$/.test(s)?+s:null};
+const clean=s=>s.toLowerCase().replace(/[.,]/g," ").replace(/\s+/g," ").trim();
+const core=s=>clean(s).replace(/\b(ltd|limited|llc|inc|plc|corp|corporation)\b/g,"").replace(/\s+/g," ").trim();
+const many=(n,w)=>n+" "+w+(n===1?"":"s");
+function check(k,a,b){
+  if(!b.trim())return["break","The value is missing from their copy."];
+  if(k==="num"){
+    const x=num(a),y=num(b);
+    if(y===null)return["break","This is not a number."];
+    if(x===y)return["match",a===b?"The values are identical.":"Same number, written differently."];
+    const p=Math.abs(y-x)/Math.abs(x)*100;
+    return p<=.01?["close","Off by "+p.toFixed(4)+"%, inside the 0.01% tolerance."]:["break","Off by "+(p<.1?p.toFixed(3):p.toFixed(1))+"%, outside the 0.01% tolerance."];
+  }
+  if(k==="date"){
+    const x=day(a),y=day(b);
+    if(y===null)return["break","This is not a date I can read. Try 18 Nov 2026."];
+    return x===y?["match",a===b?"The dates are identical.":"Same day, written differently."]:["break","The dates are "+many(Math.abs(y-x),"day")+" apart."];
+  }
+  if(clean(a)===clean(b))return["match","The names are identical."];
+  return core(a)&&core(a)===core(b)?["close","Same name, different legal suffix. Worth a quick look."]:["break","The names do not agree."];
+}
+const W={match:"Match",close:"Close match",break:"Break"},body=document.getElementById("rows");
+F.forEach(([l,k,a,b],i)=>{
+  const r=document.createElement("tr");
+  r.innerHTML=`<th scope="row" id="f${i}">${l}</th><td class="a" data-l="Our record">${a}</td><td class="b" data-l="Their confirmation"><input aria-labelledby="f${i}" aria-describedby="v${i}" value="${b}" autocomplete="off" spellcheck="false"></td><td class="v" id="v${i}"><strong></strong><span></span></td>`;
+  body.append(r);
+});
+const ins=[...body.querySelectorAll("input")];
+function run(){
+  const n={match:0,close:0,break:0};
+  F.forEach(([,k,a],i)=>{const[s,w]=check(k,a,ins[i].value),v=document.getElementById("v"+i);n[s]++;v.className="v "+s;v.children[0].textContent=W[s];v.children[1].textContent=w});
+  document.getElementById("sum").textContent=`${n.match} matched, ${n.close} close, ${many(n.break,"break")}.`;
+}
+body.addEventListener("input",run);
+document.getElementById("reset").addEventListener("click",()=>{ins.forEach((e,i)=>e.value=F[i][3]);run()});
+run();
+</script>
+</body>
+</html>
